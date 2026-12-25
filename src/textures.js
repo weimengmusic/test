@@ -1,90 +1,48 @@
-import * as THREE from 'three';
-
-function makeFaceCanvas(isMeng) {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-
-  // Skin tone matching duo portrait
-  ctx.fillStyle = isMeng ? '#f5c7ae' : '#efc0a5';
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Soft cheek blush
-  ctx.fillStyle = 'rgba(255, 133, 200, 0.22)';
-  ctx.beginPath();
-  ctx.ellipse(74, 152, 24, 13, 0, 0, Math.PI * 2);
-  ctx.ellipse(182, 152, 24, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Eyebrows (thick dark arches)
-  ctx.strokeStyle = '#15121d';
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(48, 102); ctx.quadraticCurveTo(78, 92, 104, 104);
-  ctx.moveTo(152, 104); ctx.quadraticCurveTo(178, 92, 208, 102);
-  ctx.stroke();
-
-  // Eyes
-  ctx.fillStyle = '#16131f';
-  ctx.beginPath();
-  ctx.ellipse(78, 126, 14, 9, 0, 0, Math.PI * 2);
-  ctx.ellipse(178, 126, 14, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(82, 123, 3.2, 0, Math.PI * 2);
-  ctx.arc(182, 123, 3.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Nose bridge
-  ctx.strokeStyle = 'rgba(110, 68, 52, 0.45)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(128, 118); ctx.lineTo(124, 154); ctx.lineTo(135, 158);
-  ctx.stroke();
-
-  // Smile with teeth
-  ctx.fillStyle = '#fff8f6';
-  ctx.strokeStyle = '#5c332d';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(96, 174, 64, 24, 10);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(92, 51, 45, 0.35)';
-  ctx.lineWidth = 1.5;
-  for (let x = 108; x <= 148; x += 8) {
-    ctx.beginPath();
-    ctx.moveTo(x, 175); ctx.lineTo(x, 197);
-    ctx.stroke();
+export const TextureAtlas = (() => {
+  function createSkyTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0.00, '#120b34');
+    grad.addColorStop(0.32, '#3a2278');
+    grad.addColorStop(0.64, '#9b5de5');
+    grad.addColorStop(0.86, '#ff85c0');
+    grad.addColorStop(1.00, '#a6f0ff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 512);
+    return new THREE.CanvasTexture(canvas);
   }
-
-  // Meng's clear-frame glasses
-  if (isMeng) {
-    ctx.strokeStyle = 'rgba(235, 248, 255, 0.92)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.roundRect(42, 105, 74, 42, 10);
-    ctx.roundRect(140, 105, 74, 42, 10);
-    ctx.moveTo(116, 124); ctx.lineTo(140, 124);
-    ctx.stroke();
+  function createEnvTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 64);
+    grad.addColorStop(0.0, '#9bf6ff');
+    grad.addColorStop(0.5, '#ff9ecd');
+    grad.addColorStop(1.0, '#221547');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 64);
+    return new THREE.CanvasTexture(canvas);
   }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-export function createDriverFaceTextures() {
-  const loader = new THREE.TextureLoader();
-  const weiTex = makeFaceCanvas(false);
-  const mengTex = makeFaceCanvas(true);
-
-  // Attempt to load attached portrait into a subtle badge texture if served over HTTP
-  const portraitTex = loader.load('./assets/duo-portrait.png', undefined, undefined, () => {});
-  portraitTex.colorSpace = THREE.SRGBColorSpace;
-
-  return { weiTex, mengTex, portraitTex };
-}
+  function createRoadTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#292052';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9500; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,220,245,0.065)' : 'rgba(130,240,255,0.045)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    ctx.fillStyle = 'rgba(255, 148, 210, 0.92)'; ctx.fillRect(10, 0, 10, 512);
+    ctx.fillStyle = 'rgba(155, 246, 255, 0.92)'; ctx.fillRect(492, 0, 10, 512);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)'; ctx.fillRect(252, 0, 8, 512);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 78);
+    tex.anisotropy = 8;
+    return tex;
+  }
+  return { createSkyTexture, createEnvTexture, createRoadTexture };
+})();

@@ -1,6 +1,9 @@
-# WeiMeng Starlight GT 5000 v5 — Ultra Max Edition
+# WeiMeng Starlight GT 5000 (v3 Enhanced)
 
-- 雙人角色臉部刻畫（左側 Wei、右側 Meng 眼鏡款，支援照片材質貼圖 + 立體五官刻畫）
-- 賽道方向鎖定為**往前開**（移除倒車邏輯，放開油門或煞車只減速/回火放砲）
-- **預設最高級設定**：移除音效開關、畫質/省電切換按鈕，全開最高像素比、陰影、後處理光暈、動態尾焰與體感震動
-- 強化**衝刺甩尾體感**：側滑角、重心轉移、輪胎抓地曲線、雙出尾焰點火、回火放砲、速度線與動態 FOV
+Interactive Three.js racing experience for 崴崴孟孟 (Wei & Meng).
+
+## What's New in v3
+- **Star Combo Meter**: Chain boosts/actions (`Shift` / `B`) for rising harmonic chimes (`playStarChime`) and combo multiplier HUD.
+- **Instant Photo Mode (`P` or 📸 拍照)**: Flash effect and PNG snapshot download of the current 3D scene.
+- **Camera View Switcher (`C` or 🎥 視角)**: Cycle camera presets with toast feedback.
+- **Pastel Starlight Glassmorphism**: Soft pink/blue glow accents, responsive HUD chips, and gentle motion polish.

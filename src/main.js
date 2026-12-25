@@ -1,31 +1,22 @@
-import * as THREE from 'three';
-import { Config, COCKPIT_CONFIG_V4 } from './config.js';
+import { Config, SECTOR_TABLE } from './config.js';
 import { AudioStudio } from './audio.js';
 import { TextureAtlas } from './textures.js';
-import { animateDrivers, getCrewRadioLine } from './characters.js';
-import { buildStarlightGT, TailBoostController } from './vehicle.js';
-import { TelemetryLogV4 } from './telemetry-catalog.js';
+import { animateDrivers } from './characters.js';
+import { buildStarlightGT } from './vehicle.js';
 
-const wrapEl = document.getElementById('game-wrap');
-const canvas = document.getElementById('race-canvas');
-const minimapCanvas = document.getElementById('minimap-box');
-const mctx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
-
-const audio = new AudioStudio();
-const telemetry = new TelemetryLogV4();
-const tailBoost = new TailBoostController(COCKPIT_CONFIG_V4.tailBoost);
-
+const viewportEl = document.getElementById('viewport');
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(Config.themes.pinkCyan.fog, 0.00155);
+scene.fog = new THREE.FogExp2(Config.themes.pinkCyan.fog, 0.00165);
 
-const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.15, 1600);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 1600);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.24;
+renderer.toneMappingExposure = 1.26;
+viewportEl.appendChild(renderer.domElement);
 
 scene.add(new THREE.Mesh(
   new THREE.SphereGeometry(940, 32, 24),
@@ -34,49 +25,40 @@ scene.add(new THREE.Mesh(
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
-envScene.add(new THREE.Mesh(
-  new THREE.SphereGeometry(20, 20, 14),
-  new THREE.MeshBasicMaterial({ map: TextureAtlas.createEnvTexture(), side: THREE.BackSide })
-));
+envScene.add(new THREE.Mesh(new THREE.SphereGeometry(20, 20, 14), new THREE.MeshBasicMaterial({ map: TextureAtlas.createEnvTexture(), side: THREE.BackSide })));
 scene.environment = pmrem.fromScene(envScene, 0.035).texture;
 
-scene.add(new THREE.HemisphereLight(0xffd6f2, 0x2c1d63, 1.0));
-const sunLight = new THREE.DirectionalLight(0xfff2fa, 2.0);
+scene.add(new THREE.HemisphereLight(0xffd6f2, 0x2c1d63, 0.96));
+const sunLight = new THREE.DirectionalLight(0xfff2fa, 1.95);
 sunLight.position.set(85, 130, 65);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(1024, 1024);
-scene.add(sunLight);
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 360;
+const sExt = 95;
+sunLight.shadow.camera.left = -sExt; sunLight.shadow.camera.right = sExt;
+sunLight.shadow.camera.top = sExt; sunLight.shadow.camera.bottom = -sExt;
+sunLight.shadow.bias = -0.0004;
+scene.add(sunLight); scene.add(sunLight.target);
 
 const planets = [];
 [
   { pos: [-190, 95, -340], r: 34, c: 0xff9ecd, ring: true },
   { pos: [340, 120, -290], r: 24, c: 0x9bf6ff, ring: false },
   { pos: [120, 82, 330], r: 28, c: 0xd8b4fe, ring: true }
-].forEach((p) => {
+].forEach(p => {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(
-    new THREE.SphereGeometry(p.r, 20, 20),
-    new THREE.MeshStandardMaterial({ color: p.c, roughness: 0.45, emissive: p.c, emissiveIntensity: 0.18 })
-  ));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(p.r, 24, 24), new THREE.MeshStandardMaterial({ color: p.c, roughness: 0.45, emissive: p.c, emissiveIntensity: 0.16 })));
   if (p.ring) {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(p.r * 1.65, p.r * 0.1, 10, 40),
-      new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.72 })
-    );
-    ring.rotation.x = Math.PI * 0.38;
-    g.add(ring);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.68, p.r * 0.11, 12, 48), new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.74 }));
+    ring.rotation.x = Math.PI * 0.38; g.add(ring);
   }
-  g.position.set(...p.pos);
-  scene.add(g);
-  planets.push(g);
+  g.position.set(...p.pos); scene.add(g); planets.push(g);
 });
 
 const starGeo = new THREE.BufferGeometry();
-const starPos = new Float32Array(900 * 3);
+const starPos = new Float32Array(1200 * 3);
 for (let i = 0; i < starPos.length; i += 3) {
-  const r = 420 + Math.random() * 340;
-  const th = Math.random() * Math.PI * 2;
-  const ph = Math.random() * Math.PI * 0.48;
+  const r = 420 + Math.random() * 340, th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * 0.48;
   starPos[i] = r * Math.sin(ph) * Math.cos(th);
   starPos[i + 1] = r * Math.cos(ph) + 16;
   starPos[i + 2] = r * Math.sin(ph) * Math.sin(th);
@@ -84,41 +66,25 @@ for (let i = 0; i < starPos.length; i += 3) {
 starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
 scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff0fa, size: 2.8, transparent: true, opacity: 0.88 })));
 
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(2200, 2200),
-  new THREE.MeshStandardMaterial({ color: Config.palette.deepIndigo, roughness: 0.92 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.15;
-ground.receiveShadow = true;
-scene.add(ground);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2200, 2200), new THREE.MeshStandardMaterial({ color: Config.palette.deepIndigo, roughness: 0.9 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.1; ground.receiveShadow = true; scene.add(ground);
 
 const ctrlPts = [
-  new THREE.Vector3(0, 0, 0),
-  new THREE.Vector3(0, 0, -155),
-  new THREE.Vector3(82, 0, -242),
-  new THREE.Vector3(205, 0, -220),
-  new THREE.Vector3(252, 0, -110),
-  new THREE.Vector3(172, 0, -34),
-  new THREE.Vector3(242, 0, 82),
-  new THREE.Vector3(168, 0, 192),
-  new THREE.Vector3(46, 0, 180),
-  new THREE.Vector3(-25, 0, 108)
+  new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -155), new THREE.Vector3(82, 0, -242),
+  new THREE.Vector3(205, 0, -220), new THREE.Vector3(252, 0, -110), new THREE.Vector3(172, 0, -34),
+  new THREE.Vector3(242, 0, 82), new THREE.Vector3(168, 0, 192), new THREE.Vector3(46, 0, 180), new THREE.Vector3(-25, 0, 108)
 ];
 const curve = new THREE.CatmullRomCurve3(ctrlPts, true, 'catmullrom', 0.45);
 const trackSamples = curve.getSpacedPoints(Config.trackSamples);
 
-const roadVerts = [];
-const roadUvs = [];
-const roadIdx = [];
+const roadVerts = [], roadUvs = [], roadIdx = [];
 const curbPinkMat = new THREE.MeshStandardMaterial({ color: 0xff85c8, emissive: 0xff4da6, emissiveIntensity: 0.16, roughness: 0.35 });
 const curbCyanMat = new THREE.MeshStandardMaterial({ color: 0x9bf6ff, emissive: 0x4cc9f0, emissiveIntensity: 0.14, roughness: 0.35 });
 const railMat = new THREE.MeshStandardMaterial({ color: 0x5c469c, metalness: 0.45, roughness: 0.35 });
 const boostPads = [];
 
 for (let i = 0; i <= Config.trackSamples; i++) {
-  const a = trackSamples[i % Config.trackSamples];
-  const b = trackSamples[(i + 1) % Config.trackSamples];
+  const a = trackSamples[i % Config.trackSamples], b = trackSamples[(i + 1) % Config.trackSamples];
   const tan = new THREE.Vector3().subVectors(b, a).normalize();
   const right = new THREE.Vector3(-tan.z, 0, tan.x);
   const l = a.clone().addScaledVector(right, -Config.trackWidth * 0.5);
@@ -129,505 +95,469 @@ for (let i = 0; i <= Config.trackSamples; i++) {
   if (i < Config.trackSamples) {
     const base = i * 2;
     roadIdx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-    const segLen = a.distanceTo(b);
-    const yaw = Math.atan2(tan.x, tan.z);
+    const segLen = a.distanceTo(b), yaw = Math.atan2(tan.x, tan.z);
     const cMat = (i % 4 < 2) ? curbPinkMat : curbCyanMat;
-    [-1, 1].forEach((side) => {
+    [-1, 1].forEach(side => {
       const cp = a.clone().lerp(b, 0.5).addScaledVector(right, side * (Config.trackWidth * 0.5 + 0.78));
       const curb = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.24, segLen + 0.12), cMat);
-      curb.position.set(cp.x, 0.12, cp.z);
-      curb.rotation.y = yaw;
-      scene.add(curb);
-      if (i % 4 === 0) {
-        const bp = a.clone().lerp(b, 0.5).addScaledVector(right, side * (Config.trackWidth * 0.5 + 2.2));
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, segLen * 4.05), railMat);
-        rail.position.set(bp.x, 0.48, bp.z);
-        rail.rotation.y = yaw;
-        scene.add(rail);
+      curb.position.set(cp.x, 0.12, cp.z); curb.rotation.y = yaw; curb.receiveShadow = true; scene.add(curb);
+      if (i % 3 === 0) {
+        const bp = a.clone().lerp(b, 0.5).addScaledVector(right, side * (Config.trackWidth * 0.5 + 2.3));
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, segLen * 3.06), railMat);
+        rail.position.set(bp.x, 0.48, bp.z); rail.rotation.y = yaw; scene.add(rail);
       }
     });
-    if (i % 155 === 75) {
-      const pad = new THREE.Mesh(
-        new THREE.PlaneGeometry(6.2, 10.0),
-        new THREE.MeshBasicMaterial({ color: 0x7afcff, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
-      );
-      pad.rotation.x = -Math.PI / 2;
-      pad.rotation.z = -yaw;
-      pad.position.set(a.x, 0.09, a.z);
-      scene.add(pad);
+    if (i % 120 === 60) {
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 9.0), new THREE.MeshBasicMaterial({ color: 0x7afcff, transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+      pad.rotation.x = -Math.PI / 2; pad.rotation.z = -yaw; pad.position.set(a.x, 0.08, a.z); scene.add(pad);
       boostPads.push(a.clone());
     }
-    if (i % 26 === 0) {
-      const side = (i / 26) % 2 === 0 ? -1 : 1;
-      const tp = a.clone().addScaledVector(right, side * (Config.trackWidth * 0.5 + 6.5));
-      const pylon = new THREE.Group();
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.4, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xfde2e4 }));
-      post.position.y = 2.1;
+    if (i % 24 === 0) {
+      const side = (i / 24) % 2 === 0 ? -1 : 1;
+      const tp = a.clone().addScaledVector(right, side * (Config.trackWidth * 0.5 + 6.2));
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0xfde2e4 })); trunk.position.y = 1.8;
       const cc = side === -1 ? 0xff9ecd : 0x9bf6ff;
-      const orb = new THREE.Mesh(
-        new THREE.OctahedronGeometry(1.75, 1),
-        new THREE.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: 0.35, roughness: 0.3 })
-      );
-      orb.position.y = 5.2;
-      pylon.add(post, orb);
-      pylon.position.set(tp.x, 0, tp.z);
-      scene.add(pylon);
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 1), new THREE.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: 0.22, roughness: 0.35 })); crown.position.y = 4.6;
+      tree.add(trunk, crown); tree.position.copy(tp); scene.add(tree);
     }
   }
 }
-
 const roadGeo = new THREE.BufferGeometry();
 roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadVerts, 3));
 roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2));
-roadGeo.setIndex(roadIdx);
-roadGeo.computeVertexNormals();
-const road = new THREE.Mesh(
-  roadGeo,
-  new THREE.MeshPhysicalMaterial({ map: TextureAtlas.createRoadTexture(), roughness: 0.42, metalness: 0.18, clearcoat: 0.25 })
-);
-road.receiveShadow = true;
-scene.add(road);
+roadGeo.setIndex(roadIdx); roadGeo.computeVertexNormals();
+const road = new THREE.Mesh(roadGeo, new THREE.MeshPhysicalMaterial({ map: TextureAtlas.createRoadTexture(), roughness: 0.45, metalness: 0.16, clearcoat: 0.25 }));
+road.receiveShadow = true; scene.add(road);
 
-// Player + Ghost + 3 AI Rivals
-const playerCar = buildStarlightGT(Config.themes.pinkCyan.primary, Config.themes.pinkCyan.accent, true, false);
-scene.add(playerCar.root);
+const playerCar = buildStarlightGT(Config.themes.pinkCyan.primary, Config.themes.pinkCyan.accent, true, false); scene.add(playerCar.root);
+const ghostCar = buildStarlightGT(Config.palette.cyan, Config.palette.pink, false, true); ghostCar.root.visible = false; scene.add(ghostCar.root);
 
-const ghostCar = buildStarlightGT(0x9bf6ff, 0xff85c8, false, true);
-scene.add(ghostCar.root);
+const celebGroup = new THREE.Group(), celebParticles = [];
+const celebGeo = new THREE.OctahedronGeometry(0.38, 0);
+for (let i = 0; i < 72; i++) {
+  const m = new THREE.Mesh(celebGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff9ecd : 0x9bf6ff }));
+  m.visible = false; celebGroup.add(m);
+  celebParticles.push({ mesh: m, angle: Math.random() * Math.PI * 2, radius: 3 + Math.random() * 11.5, speed: 0.02 + Math.random() * 0.032, yOff: Math.random() * 10 });
+}
+scene.add(celebGroup);
 
-const rivals = [
-  { name: 'AI-1', t: 0.025, lane: -4.2, speed: 0.96, car: buildStarlightGT(0x7afcff, 0xffffff, false, false) },
-  { name: 'AI-2', t: 0.045, lane: 4.5, speed: 0.92, car: buildStarlightGT(0xd8b4fe, 0xff85c8, false, false) },
-  { name: 'AI-3', t: 0.065, lane: -1.2, speed: 0.88, car: buildStarlightGT(0xffd166, 0x9bf6ff, false, false) }
-];
-rivals.forEach((r) => scene.add(r.car.root));
-
-// Game state
-const input = { left: false, right: false, gas: false, brake: false, boost: false };
-let themeKey = 'pinkCyan';
-let camIdx = 0;
-let ecoMode = false;
-let state = 'MENU'; // MENU | COUNTDOWN | RACING | FINISHED
-let countdownTimer = 0;
-let lastCountdownNum = '';
-let trackT = 0;
-let lateral = 0;
-let speed = 0;
-let steerAngle = 0;
-let yawLag = 0;
-let boostCharge = 70;
-let score = 0;
-let lap = 1;
-let lapStartTime = 0;
-let raceElapsed = 0;
-let bestLap = null;
-let calloutTimer = 0;
-let lastBoostKeyDown = false;
-let simTime = 0;
-
-function sampleTrackAt(t) {
-  const wrapped = ((t % 1) + 1) % 1;
-  const pt = curve.getPointAt(wrapped);
-  const tan = curve.getTangentAt(wrapped).normalize();
-  const right = new THREE.Vector3(-tan.z, 0, tan.x);
-  return { pt, tan, right, yaw: Math.atan2(tan.x, tan.z) };
+const skids = [], skidGeo = new THREE.PlaneGeometry(0.4, 1.05);
+const skidMat = new THREE.MeshBasicMaterial({ color: 0x171030, transparent: true, opacity: 0.48, depthWrite: false });
+function spawnSkid(p, rotY) {
+  const m = new THREE.Mesh(skidGeo, skidMat.clone());
+  m.rotation.x = -Math.PI / 2; m.rotation.z = rotY; m.position.set(p.x, 0.065, p.z);
+  scene.add(m); skids.push({ mesh: m, life: 60 });
 }
 
-function showCallout(text) {
-  const el = document.getElementById('callout');
-  if (!el) return;
-  el.textContent = text;
-  el.classList.add('show');
-  calloutTimer = 1.15;
+let gameMode = 'menu', cameraMode = 0, showGhost = true, ultraQuality = true, themeKey = 'pinkCyan';
+const camLabels = ['CHASE', 'HOOD', 'COCKPIT'];
+const pos = new THREE.Vector3(), prevPos = new THREE.Vector3(), vel = new THREE.Vector3();
+let yaw = 0, prevYaw = 0, slipYaw = 0, prevSlipYaw = 0, steerSmoothed = 0;
+let gear = 1, boostCharge = 35, boostTimer = 0, topKmh = 0, score = 0;
+let lap = 1, lastU = 0, progress = 0, lapStartMs = 0, bestLapMs = null, raceStartMs = 0;
+let introElapsed = 0, victoryElapsed = 0, countdownTimerId = null;
+let currentLapFrames = [], bestGhostFrames = [];
+const input = { up: false, down: false, left: false, right: false, hb: false, boost: false };
+
+function yawToForward(a) { return new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a)); }
+function closestTrack(p) {
+  let best = 0, minD = Infinity;
+  for (let i = 0; i < trackSamples.length; i++) { const d = p.distanceToSquared(trackSamples[i]); if (d < minD) { minD = d; best = i; } }
+  return { u: best / Config.trackSamples, pt: trackSamples[best], dist: Math.sqrt(minD) };
+}
+function resetGrid() {
+  const p0 = trackSamples[0], p1 = trackSamples[1];
+  const tan = new THREE.Vector3().subVectors(p1, p0).normalize();
+  yaw = prevYaw = Math.atan2(-tan.x, -tan.z);
+  pos.copy(p0); prevPos.copy(pos); vel.set(0, 0, 0);
+  slipYaw = prevSlipYaw = 0; steerSmoothed = 0;
+  gear = 1; boostCharge = 35; boostTimer = 0; topKmh = 0; score = 0;
+  lap = 1; lastU = 0; progress = 0; currentLapFrames = [];
+  celebParticles.forEach(p => (p.mesh.visible = false));
+  playerCar.root.position.copy(pos); playerCar.root.rotation.y = yaw;
+}
+function fmtTime(ms) {
+  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000), cs = Math.floor((ms % 1000) / 10);
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
 }
 
-function resetRace(goCountdown = false) {
-  trackT = 0;
-  lateral = 0;
-  speed = 0;
-  steerAngle = 0;
-  yawLag = 0;
-  boostCharge = 70;
-  score = 0;
-  lap = 1;
-  raceElapsed = 0;
-  lapStartTime = 0;
-  tailBoost.timer = 0;
-  tailBoost.phase = 'IDLE';
-  rivals[0].t = 0.02;
-  rivals[1].t = 0.04;
-  rivals[2].t = 0.06;
-  document.getElementById('finish-overlay')?.classList.add('hidden');
-  if (goCountdown) {
-    state = 'COUNTDOWN';
-    countdownTimer = 2.1;
-    lastCountdownNum = '';
-    audio.ensure();
-  } else {
-    state = 'MENU';
-  }
+function beginCountdown() {
+  if (countdownTimerId) clearInterval(countdownTimerId);
+  document.getElementById('entrance-banner').style.display = 'none';
+  document.getElementById('emote-bubble').style.display = 'none';
+  const cd = document.getElementById('countdown'); cd.style.display = 'block';
+  gameMode = 'countdown'; let n = 3; cd.textContent = n;
+  AudioStudio.setMood('race'); AudioStudio.playCountdownTick(false);
+  countdownTimerId = setInterval(() => {
+    n--;
+    if (n > 0) { cd.textContent = n; AudioStudio.playCountdownTick(false); }
+    else if (n === 0) {
+      cd.textContent = 'GO'; gameMode = 'race';
+      raceStartMs = lapStartMs = performance.now();
+      vel.copy(yawToForward(yaw)).multiplyScalar(0.34);
+      AudioStudio.playCountdownTick(true); AudioStudio.playBoostBurst();
+    } else { cd.style.display = 'none'; clearInterval(countdownTimerId); countdownTimerId = null; }
+  }, Config.countdownStepMs);
 }
 
-function cycleCam() {
-  camIdx = (camIdx + 1) % COCKPIT_CONFIG_V4.cameraModes.length;
-  const mode = COCKPIT_CONFIG_V4.cameraModes[camIdx];
-  camera.fov = mode.fov;
-  camera.updateProjectionMatrix();
-  const btn = document.getElementById('btn-cam');
-  if (btn) btn.textContent = mode.label;
+function startIntro() {
+  AudioStudio.init(); AudioStudio.setMood('calm'); resetGrid();
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('hud').classList.add('visible');
+  document.getElementById('entrance-banner').style.display = 'block';
+  const b = document.getElementById('emote-bubble'); b.textContent = '嗨！一起出發吧 ★'; b.style.display = 'block';
+  introElapsed = 0; gameMode = 'intro'; AudioStudio.playGreetingChime();
 }
 
-function cycleTheme() {
+function showVictory() {
+  gameMode = 'victory'; victoryElapsed = 0;
+  AudioStudio.updateEngine(0, false, false); AudioStudio.setMood('victory'); AudioStudio.playVictoryFanfare();
+  const flash = document.getElementById('flash-overlay'); flash.classList.add('active'); setTimeout(() => flash.classList.remove('active'), 420);
+  const b = document.getElementById('emote-bubble'); b.textContent = 'YA！星河完賽勝利 ★'; b.style.display = 'block';
+  const totalMs = performance.now() - raceStartMs;
+  celebParticles.forEach(p => (p.mesh.visible = true));
+  document.getElementById('sum-total').textContent = fmtTime(totalMs);
+  document.getElementById('sum-best').textContent = bestLapMs ? fmtTime(bestLapMs) : fmtTime(totalMs / Config.totalLaps);
+  document.getElementById('sum-top').textContent = `${topKmh} KM/H`;
+  document.getElementById('victory-stats').style.display = 'grid';
+  document.getElementById('ctrl-grid').style.display = 'none';
+  document.getElementById('replay-intro-btn').style.display = 'inline-block';
+  document.getElementById('ov-title').textContent = '★ 星河完賽勝利 ★';
+  document.getElementById('ov-desc').textContent = '崴崴與孟孟舉手歡呼慶祝，星光煙火已為你們點亮！';
+  document.getElementById('start-btn').textContent = '再跑一局';
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+document.getElementById('start-btn').addEventListener('click', startIntro);
+document.getElementById('replay-intro-btn').addEventListener('click', startIntro);
+document.getElementById('skip-intro-btn').addEventListener('click', beginCountdown);
+document.getElementById('mute-btn').addEventListener('click', () => {
+  const m = AudioStudio.toggleMute();
+  document.getElementById('mute-btn').textContent = m ? '♪ BGM OFF' : '♪ BGM ON';
+});
+document.getElementById('quality-btn').addEventListener('click', () => {
+  ultraQuality = !ultraQuality;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, ultraQuality ? 2 : 1));
+  renderer.shadowMap.enabled = ultraQuality;
+  document.getElementById('quality-btn').textContent = ultraQuality ? '✦ ULTRA' : '✦ HIGH';
+});
+document.getElementById('theme-btn').addEventListener('click', () => {
   themeKey = themeKey === 'pinkCyan' ? 'auroraMint' : 'pinkCyan';
   const th = Config.themes[themeKey];
-  scene.fog.color.setHex(th.fog);
   playerCar.paintMat.color.setHex(th.primary);
   playerCar.accentMat.color.setHex(th.accent);
-  curbPinkMat.color.setHex(th.curbA);
-  curbCyanMat.color.setHex(th.curbB);
-  const btn = document.getElementById('btn-theme');
-  if (btn) btn.textContent = th.label;
+  scene.fog.color.setHex(th.fog);
+  curbPinkMat.color.setHex(th.curbA); curbCyanMat.color.setHex(th.curbB);
+  document.getElementById('theme-btn').textContent = th.label;
+});
+
+function syncHudFlags() { document.getElementById('cam-val').textContent = `${camLabels[cameraMode]} · ${showGhost ? 'ON' : 'OFF'}`; }
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = true;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = true;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+  if (e.code === 'Space') { e.preventDefault(); input.hb = true; }
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') input.boost = true;
+  if (e.code === 'KeyV') { cameraMode = (cameraMode + 1) % camLabels.length; syncHudFlags(); }
+  if (e.code === 'KeyG') { showGhost = !showGhost; syncHudFlags(); }
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = false;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = false;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+  if (e.code === 'Space') input.hb = false;
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') input.boost = false;
+});
+function bindHold(id, k) {
+  const el = document.getElementById(id);
+  const on = e => { e.preventDefault(); input[k] = true; el.classList.add('on'); };
+  const off = () => { input[k] = false; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, off));
+}
+bindHold('t-left', 'left'); bindHold('t-right', 'right'); bindHold('t-brake', 'down'); bindHold('t-hb', 'hb');
+document.getElementById('t-boost').addEventListener('pointerdown', e => { e.preventDefault(); input.boost = true; });
+window.addEventListener('pointerup', () => { input.boost = false; });
+
+const mCanvas = document.getElementById('minimap'), mCtx = mCanvas.getContext('2d');
+let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+trackSamples.forEach(p => { bx0 = Math.min(bx0, p.x); bx1 = Math.max(bx1, p.x); bz0 = Math.min(bz0, p.z); bz1 = Math.max(bz1, p.z); });
+function drawMap() {
+  mCtx.clearRect(0, 0, 116, 116);
+  const sc = Math.min(94 / (bx1 - bx0), 94 / (bz1 - bz0));
+  const ox = (116 - (bx1 - bx0) * sc) * 0.5, oz = (116 - (bz1 - bz0) * sc) * 0.5;
+  mCtx.beginPath();
+  trackSamples.forEach((p, i) => { const x = ox + (p.x - bx0) * sc, y = oz + (p.z - bz0) * sc; i ? mCtx.lineTo(x, y) : mCtx.moveTo(x, y); });
+  mCtx.closePath(); mCtx.strokeStyle = 'rgba(255,215,245,0.48)'; mCtx.lineWidth = 3.5; mCtx.stroke();
+  mCtx.fillStyle = '#ff85c8'; mCtx.beginPath(); mCtx.arc(ox + (pos.x - bx0) * sc, oz + (pos.z - bz0) * sc, 4.6, 0, Math.PI * 2); mCtx.fill();
 }
 
-// Build 10 shift light bars
-const shiftLightsEl = document.getElementById('shift-lights');
-const shiftBars = [];
-if (shiftLightsEl) {
-  for (let i = 0; i < 10; i++) {
-    const b = document.createElement('i');
-    shiftLightsEl.appendChild(b);
-    shiftBars.push(b);
+function stepPhysics() {
+  prevPos.copy(pos); prevYaw = yaw; prevSlipYaw = slipYaw;
+  if (gameMode === 'intro') { introElapsed += Config.fixedDt; AudioStudio.updateEngine(0.22, true, false); if (introElapsed >= Config.introDuration) beginCountdown(); return; }
+  if (gameMode === 'countdown') { AudioStudio.updateEngine(0.32, true, false); return; }
+  if (gameMode === 'victory') {
+    victoryElapsed += Config.fixedDt;
+    celebParticles.forEach(p => { p.angle += p.speed; p.mesh.position.set(pos.x + Math.cos(p.angle) * p.radius, 1.6 + ((victoryElapsed * 2.6 + p.yOff) % 9.5), pos.z + Math.sin(p.angle) * p.radius); p.mesh.rotation.y += 0.06; });
+    return;
+  }
+
+  const fwd = yawToForward(yaw), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+  const targetSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+  steerSmoothed += (targetSteer - steerSmoothed) * (targetSteer !== 0 ? 0.14 : 0.2);
+
+  const spd = vel.length(), fwdSpd = vel.dot(fwd), latSpd = vel.dot(right);
+  if (input.boost && boostCharge >= Config.boostTriggerThreshold && boostTimer <= 0) { boostTimer = Math.round(boostCharge * 1.2); boostCharge = 0; AudioStudio.playBoostBurst(); }
+  if (boostTimer > 0) boostTimer--;
+
+  let accel = Config.baseAccel;
+  if (boostTimer > 0) accel = Config.boostAccel;
+  else if (input.down) accel = fwdSpd > 0.1 ? Config.brakeAccel : Config.reverseAccel;
+
+  const speedGain = Math.min(1, 0.45 + spd * 0.7) / (1 + spd * 0.14);
+  const turnRate = input.hb ? 0.044 : 0.034;
+  yaw += steerSmoothed * turnRate * speedGain * 1.35;
+
+  const nextFwd = yawToForward(yaw), nextRight = new THREE.Vector3(-nextFwd.z, 0, nextFwd.x);
+  const sliding = input.hb && Math.abs(steerSmoothed) > 0.16 && spd > 0.35;
+  const latGrip = sliding ? 0.94 : 0.76, drag = sliding ? 0.988 : 0.992;
+
+  let newFwdSpd = fwdSpd * drag + accel;
+  const cap = boostTimer > 0 ? Config.maxBoostSpeed : Config.maxBaseSpeed;
+  if (newFwdSpd > cap) newFwdSpd = cap;
+  if (newFwdSpd < Config.maxReverseSpeed) newFwdSpd = Config.maxReverseSpeed;
+
+  vel.copy(nextFwd).multiplyScalar(newFwdSpd).addScaledVector(nextRight, latSpd * latGrip);
+  pos.add(vel);
+
+  const info = closestTrack(pos), maxOff = Config.trackWidth * 0.5 - 1.35;
+  if (info.dist > maxOff) {
+    const n = new THREE.Vector3().subVectors(info.pt, pos).setY(0).normalize();
+    pos.copy(info.pt).addScaledVector(n, -maxOff);
+    const vn = vel.dot(n);
+    if (vn < 0) { vel.addScaledVector(n, -vn * 1.15); vel.multiplyScalar(0.95); }
+  }
+
+  for (const pad of boostPads) {
+    if (pos.distanceToSquared(pad) < 24 && boostTimer < 18) {
+      boostTimer = 28; score += 250; AudioStudio.playBoostBurst();
+    }
+  }
+
+  if (sliding) {
+    boostCharge = Math.min(Config.maxBoostCharge, boostCharge + 1.0);
+    score += 4;
+    slipYaw += (steerSmoothed * 0.34 - slipYaw) * 0.13;
+    if (Math.random() < 0.75) {
+      spawnSkid(pos.clone().addScaledVector(nextFwd, -1.1).addScaledVector(nextRight, -1.08), yaw + slipYaw);
+      spawnSkid(pos.clone().addScaledVector(nextFwd, -1.1).addScaledVector(nextRight, 1.08), yaw + slipYaw);
+    }
+  } else slipYaw += (0 - slipYaw) * 0.15;
+
+  const elapsedLapMs = performance.now() - lapStartMs;
+  currentLapFrames.push({ t: elapsedLapMs, x: pos.x, z: pos.z, yaw: yaw + slipYaw });
+  if (bestGhostFrames.length > 0 && showGhost) {
+    ghostCar.root.visible = true;
+    let gf = bestGhostFrames[bestGhostFrames.length - 1];
+    for (let i = 0; i < bestGhostFrames.length; i++) { if (bestGhostFrames[i].t >= elapsedLapMs) { gf = bestGhostFrames[i]; break; } }
+    ghostCar.root.position.set(gf.x, 0, gf.z); ghostCar.root.rotation.y = gf.yaw;
+  } else ghostCar.root.visible = false;
+
+  const kmh = Math.max(0, Math.round(vel.length() * Config.speedToKmhFactor));
+  if (kmh > topKmh) topKmh = kmh;
+  gear = Math.min(6, Math.max(1, Math.floor(kmh / 46) + 1));
+  const rpmNorm = Math.min(1, ((kmh % 46) / 46) * 0.72 + (boostTimer > 0 ? 0.28 : 0.2));
+  AudioStudio.updateEngine(rpmNorm, gameMode === 'race', boostTimer > 0);
+
+  let du = info.u - lastU; if (du < -0.5) du += 1; if (du > 0.5) du -= 1;
+  progress += du; lastU = info.u;
+
+  const sec = SECTOR_TABLE[Math.floor(info.u * SECTOR_TABLE.length) % SECTOR_TABLE.length];
+  const newLap = Math.max(1, Math.min(Config.totalLaps, Math.floor(progress) + 1));
+  if (newLap > lap && gameMode === 'race') {
+    if (bestLapMs === null || elapsedLapMs < bestLapMs) { bestLapMs = elapsedLapMs; bestGhostFrames = currentLapFrames.slice(); }
+    score += 1000; currentLapFrames = []; lapStartMs = performance.now();
+  }
+  lap = newLap;
+
+  sunLight.target.position.copy(pos); sunLight.position.set(pos.x + 85, 130, pos.z + 65);
+  document.getElementById('lap-val').textContent = `${lap}/${Config.totalLaps}`;
+  document.getElementById('gear-val').textContent = gear;
+  document.getElementById('spd-val').textContent = kmh;
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('rpm-bar').style.width = `${rpmNorm * 100}%`;
+  document.getElementById('boost-bar').style.width = `${boostCharge}%`;
+  document.getElementById('boost-overlay').classList.toggle('active', boostTimer > 0);
+  document.getElementById('telemetry-msg').textContent = boostTimer > 0 ? 'STARLIGHT BOOST ACTIVE' : (sliding ? 'SLIP · CHARGING' : `${sec.name} · ${sec.hint}`);
+
+  if (gameMode === 'race') {
+    document.getElementById('cur-time').textContent = fmtTime(elapsedLapMs);
+    if (bestLapMs !== null) {
+      document.getElementById('best-time').textContent = fmtTime(bestLapMs);
+      const dSec = (elapsedLapMs - bestLapMs) / 1000;
+      const dEl = document.getElementById('delta-val');
+      dEl.textContent = `${dSec >= 0 ? '+' : ''}${dSec.toFixed(2)}s`;
+      dEl.className = `val ${dSec >= 0 ? 'delta-pos' : 'delta-neg'}`;
+    }
+    if (progress >= Config.totalLaps) showVictory();
   }
 }
 
-// Input listeners
-window.addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-  if (k === 'w' || k === 'arrowup') input.gas = true;
-  if (k === 's' || k === 'arrowdown') input.brake = true;
-  if (k === 'a' || k === 'arrowleft') input.left = true;
-  if (k === 'd' || k === 'arrowright') input.right = true;
-  if (k === 'shift' || k === ' ') input.boost = true;
-  if (k === 'c') cycleCam();
-  if (k === 't') cycleTheme();
-  if (k === 'r') resetRace(state === 'RACING');
-});
+let fpsCount = 0, fpsLast = performance.now();
+function renderFrame(alpha) {
+  planets.forEach((p, i) => { p.rotation.y += 0.0018 * (i % 2 === 0 ? 1 : -1); });
+  const rPos = new THREE.Vector3().lerpVectors(prevPos, pos, alpha);
+  const rYaw = prevYaw + (yaw - prevYaw) * alpha;
+  const rSlip = prevSlipYaw + (slipYaw - prevSlipYaw) * alpha;
 
-window.addEventListener('keyup', (e) => {
-  const k = e.key.toLowerCase();
-  if (k === 'w' || k === 'arrowup') input.gas = false;
-  if (k === 's' || k === 'arrowdown') input.brake = false;
-  if (k === 'a' || k === 'arrowleft') input.left = false;
-  if (k === 'd' || k === 'arrowright') input.right = false;
-  if (k === 'shift' || k === ' ') input.boost = false;
-});
+  playerCar.root.position.copy(rPos); playerCar.root.rotation.y = rYaw + rSlip;
+  playerCar.body.rotation.z += (-steerSmoothed * 0.085 - playerCar.body.rotation.z) * 0.2;
+  playerCar.wheelPivot.rotation.z = steerSmoothed * 0.85;
+  playerCar.frontPivots.forEach(p => (p.rotation.y = steerSmoothed * 0.35));
+  playerCar.spinWheels.forEach(w => (w.rotation.x -= vel.length() * 0.9));
+  animateDrivers(playerCar.drivers, gameMode, introElapsed, victoryElapsed, steerSmoothed, boostTimer > 0);
+  playerCar.flames.forEach(f => { f.visible = boostTimer > 0; f.scale.z = 0.72 + Math.random() * 0.72; });
 
-document.querySelectorAll('.t-btn').forEach((btn) => {
-  const key = btn.dataset.key;
-  const down = (ev) => {
-    ev.preventDefault();
-    input[key] = true;
-    btn.classList.add('active');
-  };
-  const up = () => {
-    input[key] = false;
-    btn.classList.remove('active');
-  };
-  btn.addEventListener('pointerdown', down);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => btn.addEventListener(ev, up));
-});
+  for (let i = skids.length - 1; i >= 0; i--) {
+    skids[i].life--; skids[i].mesh.material.opacity = (skids[i].life / 60) * 0.48;
+    if (skids[i].life <= 0) { scene.remove(skids[i].mesh); skids.splice(i, 1); }
+  }
 
-document.getElementById('btn-cam')?.addEventListener('click', cycleCam);
-document.getElementById('btn-theme')?.addEventListener('click', cycleTheme);
-document.getElementById('btn-audio')?.addEventListener('click', (e) => {
-  audio.ensure();
-  audio.setMuted(!audio.muted);
-  e.currentTarget.textContent = audio.muted ? '音效: 關' : '音效: 開';
-});
-document.getElementById('btn-eco')?.addEventListener('click', (e) => {
-  ecoMode = !ecoMode;
-  wrapEl.dataset.eco = String(ecoMode);
-  renderer.setPixelRatio(ecoMode ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-  e.currentTarget.textContent = ecoMode ? '省電: 開' : '省電: 關';
-});
-document.getElementById('btn-reset')?.addEventListener('click', () => resetRace(true));
+  const fwd = yawToForward(rYaw + rSlip * 0.35);
+  if (gameMode === 'intro') {
+    const t = Math.min(1, introElapsed / Config.introDuration);
+    const angle = -2.55 + t * 2.55, dist = 10.6 - t * 3.0;
+    camera.position.lerp(rPos.clone().add(new THREE.Vector3(Math.sin(angle) * dist, 3.3 - t * 0.2, Math.cos(angle) * dist)), 0.14);
+    camera.lookAt(rPos.clone().add(new THREE.Vector3(0, 1.55, 0)));
+  } else if (gameMode === 'victory') {
+    const a = victoryElapsed * 0.65;
+    camera.position.lerp(rPos.clone().add(new THREE.Vector3(Math.sin(a) * 10.2, 4.2, Math.cos(a) * 10.2)), 0.1);
+    camera.lookAt(rPos.clone().add(new THREE.Vector3(0, 1.85, 0)));
+  } else {
+    const targetFov = (boostTimer > 0 ? 68 : 52) + vel.length() * 3.8;
+    camera.fov += (targetFov - camera.fov) * 0.14; camera.updateProjectionMatrix();
+    const shake = boostTimer > 0 ? (Math.random() - 0.5) * 0.055 : 0;
+    if (cameraMode === 0) {
+      camera.position.lerp(rPos.clone().addScaledVector(fwd, -7.6).add(new THREE.Vector3(shake, 3.15 + shake, shake)), 0.18);
+      camera.lookAt(rPos.clone().addScaledVector(fwd, 13).add(new THREE.Vector3(0, 1.15, 0)));
+    } else if (cameraMode === 1) {
+      camera.position.copy(rPos).addScaledVector(fwd, 1.35).add(new THREE.Vector3(shake, 1.34 + shake, 0));
+      camera.lookAt(rPos.clone().addScaledVector(fwd, 19).add(new THREE.Vector3(0, 1.0, 0)));
+    } else {
+      camera.position.copy(rPos).addScaledVector(fwd, -0.05).add(new THREE.Vector3(-0.38 + shake, 1.52 + shake, 0));
+      camera.lookAt(rPos.clone().addScaledVector(fwd, 23).add(new THREE.Vector3(-0.38, 1.25, 0)));
+    }
+  }
 
-document.getElementById('start-btn')?.addEventListener('click', () => {
-  document.getElementById('start-overlay')?.classList.add('hidden');
-  resetRace(true);
-});
-document.getElementById('retry-btn')?.addEventListener('click', () => {
-  resetRace(true);
-});
+  drawMap(); renderer.render(scene, camera);
+  fpsCount++; const now = performance.now();
+  if (now - fpsLast >= 500) { document.getElementById('fps-val').textContent = Math.round((fpsCount * 1000) / (now - fpsLast)); fpsCount = 0; fpsLast = now; }
+}
+
+let lastTs = performance.now(), acc = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastTs) / 1000); lastTs = now; acc += dt;
+  while (acc >= Config.fixedDt) { if (gameMode !== 'menu') stepPhysics(); acc -= Config.fixedDt; }
+  renderFrame(acc / Config.fixedDt);
+}
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function updateHUD(kmh, gear, rpm, gLat, gLon, boostInfo, posRank, sectorId) {
-  document.getElementById('hud-lap').textContent = `${Math.min(lap, Config.totalLaps)} / ${Config.totalLaps}`;
-  document.getElementById('hud-pos').textContent = `P${posRank}/4`;
-  document.getElementById('hud-time').textContent = raceElapsed.toFixed(2);
-  document.getElementById('hud-best').textContent = bestLap == null ? '--.--' : bestLap.toFixed(2);
-  document.getElementById('hud-sector').textContent = sectorId;
-  document.getElementById('hud-score').textContent = String(Math.floor(score));
+resetGrid(); requestAnimationFrame(loop);
 
-  document.getElementById('speed-num').textContent = String(Math.round(kmh));
-  document.getElementById('gear-badge').textContent = String(gear);
-  document.getElementById('rpm-text').textContent = `${Math.round(rpm)} RPM`;
-  document.getElementById('brake-fill').style.width = `${input.brake ? 100 : 0}%`;
 
-  const gMag = Math.hypot(gLat, gLon).toFixed(1);
-  document.getElementById('g-readout').textContent = `${gMag} G`;
-  const gDot = document.getElementById('g-dot');
-  if (gDot) {
-    const gx = Math.max(-18, Math.min(18, gLat * 14));
-    const gy = Math.max(-18, Math.min(18, -gLon * 14));
-    gDot.style.transform = `translate(calc(-50% + ${gx}px), calc(-50% + ${gy}px))`;
+// === WeiMeng v3 Interactive Layer ===
+(function initStarlightV3Layer() {
+  let combo = 1;
+  let comboTimer = 0;
+  const comboMax = 4.5;
+  let cameraModeIdx = 0;
+  const cameraModes = ['追尾星光', '全景巡航', '戲劇低角'];
+
+  const comboHud = document.getElementById('combo-hud');
+  const comboVal = document.getElementById('combo-value');
+  const comboFill = document.getElementById('combo-meter-fill');
+
+  function showToast(msg) {
+    const old = document.querySelector('.toast-banner');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'toast-banner';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1900);
   }
 
-  const lit = Math.round(((rpm - 1350) / (8400 - 1350)) * 10);
-  shiftBars.forEach((bar, i) => {
-    bar.className = '';
-    if (i < lit) {
-      if (i >= 8) bar.classList.add('on-red');
-      else if (i >= 5) bar.classList.add('on-pink');
-      else bar.classList.add('on-cyan');
+  function triggerPhotoCapture() {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return;
+    const flash = document.createElement('div');
+    flash.className = 'photo-flash';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 480);
+
+    try {
+      const link = document.createElement('a');
+      link.download = `weimeng-starlight-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('📸 已儲存星光賽道紀念照！');
+    } catch (_) {
+      showToast('📸 拍照特效已觸發（請使用瀏覽器截圖儲存）');
+    }
+  }
+
+  function bumpCombo() {
+    combo = Math.min(12, combo + 1);
+    comboTimer = comboMax;
+    if (comboHud && comboVal) {
+      comboHud.classList.remove('hidden');
+      comboHud.classList.add('pulse');
+      comboVal.textContent = `x${combo}`;
+      setTimeout(() => comboHud.classList.remove('pulse'), 180);
+    }
+    import('./audio.js').then(m => m.playStarChime && m.playStarChime(combo)).catch(() => {});
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'p' || e.key === 'P') triggerPhotoCapture();
+    if (e.key === 'c' || e.key === 'C') {
+      cameraModeIdx = (cameraModeIdx + 1) % cameraModes.length;
+      window.__wmCameraMode = cameraModeIdx;
+      showToast(`🎥 視角切換：${cameraModes[cameraModeIdx]}`);
+    }
+    if (e.key === 'b' || e.key === 'B' || e.key === 'Shift') {
+      bumpCombo();
     }
   });
 
-  document.getElementById('boost-fill').style.width = `${Math.max(0, Math.min(100, boostCharge))}%`;
-  document.getElementById('boost-state').textContent = boostInfo.phase === 'IDLE' ? 'READY' : boostInfo.phase;
-
-  const speedLines = document.getElementById('speed-lines');
-  if (speedLines) {
-    const active = boostInfo.phase === 'SURGE' || boostInfo.phase === 'IGNITE' || kmh > 250;
-    speedLines.style.opacity = active ? '0.85' : '0';
-  }
-
-  document.getElementById('crew-note').textContent = getCrewRadioLine(boostInfo.phase, sectorId, posRank);
-  document.getElementById('sector-feed').textContent = `BOOST ${Math.round(boostCharge)}% · ${sectorId}`;
-}
-
-function drawMinimap(playerPt) {
-  if (!mctx || !minimapCanvas) return;
-  const w = minimapCanvas.width;
-  const h = minimapCanvas.height;
-  mctx.clearRect(0, 0, w, h);
-  mctx.strokeStyle = 'rgba(155, 246, 255, 0.55)';
-  mctx.lineWidth = 3;
-  mctx.beginPath();
-  for (let i = 0; i < trackSamples.length; i += 6) {
-    const p = trackSamples[i];
-    const mx = w * 0.5 + (p.x / 310) * (w * 0.42);
-    const my = h * 0.5 + (p.z / 310) * (h * 0.42);
-    if (i === 0) mctx.moveTo(mx, my);
-    else mctx.lineTo(mx, my);
-  }
-  mctx.closePath();
-  mctx.stroke();
-
-  rivals.forEach((r) => {
-    const s = sampleTrackAt(r.t);
-    const rx = w * 0.5 + (s.pt.x / 310) * (w * 0.42);
-    const ry = h * 0.5 + (s.pt.z / 310) * (h * 0.42);
-    mctx.fillStyle = '#ffd166';
-    mctx.beginPath();
-    mctx.arc(rx, ry, 3, 0, Math.PI * 2);
-    mctx.fill();
+  document.getElementById('btn-photo')?.addEventListener('click', triggerPhotoCapture);
+  document.getElementById('btn-camera-mode')?.addEventListener('click', () => {
+    cameraModeIdx = (cameraModeIdx + 1) % cameraModes.length;
+    window.__wmCameraMode = cameraModeIdx;
+    showToast(`🎥 視角切換：${cameraModes[cameraModeIdx]}`);
   });
 
-  const px = w * 0.5 + (playerPt.x / 310) * (w * 0.42);
-  const py = h * 0.5 + (playerPt.z / 310) * (h * 0.42);
-  mctx.fillStyle = '#ff85c8';
-  mctx.beginPath();
-  mctx.arc(px, py, 5, 0, Math.PI * 2);
-  mctx.fill();
-}
-
-let prevNow = performance.now();
-function loop(now) {
-  const dt = Math.min(0.05, (now - prevNow) / 1000);
-  prevNow = now;
-  simTime += dt;
-
-  planets.forEach((p, idx) => {
-    p.rotation.y += dt * (0.08 + idx * 0.03);
-  });
-
-  const cdEl = document.getElementById('countdown-banner');
-  if (state === 'COUNTDOWN') {
-    countdownTimer -= dt;
-    const label = countdownTimer > 1.4 ? '3' : countdownTimer > 0.8 ? '2' : countdownTimer > 0.2 ? '1' : 'GO!';
-    if (cdEl) {
-      cdEl.textContent = label;
-      cdEl.classList.add('show');
-    }
-    if (label !== lastCountdownNum) {
-      lastCountdownNum = label;
-      audio.playTone(label === 'GO!' ? 880 : 440, 0.14, 0.09);
-    }
-    if (countdownTimer <= -0.35) {
-      state = 'RACING';
-      if (cdEl) cdEl.classList.remove('show');
-      showCallout('IGNITION! GO!');
-    }
-  }
-
-  // Tail Boost trigger
-  const wantBoost = input.boost && !lastBoostKeyDown;
-  lastBoostKeyDown = input.boost;
-  if (state === 'RACING' && wantBoost) {
-    const res = tailBoost.tryIgnite(boostCharge);
-    if (res.ignited) {
-      boostCharge = Math.max(0, boostCharge - res.cost);
-      audio.ensure();
-      audio.playBoostIgnite();
-      showCallout('TAIL BOOST IGNITE');
-    }
-  }
-  const boostInfo = tailBoost.step(dt);
-  if (boostInfo.popBang) {
-    audio.playPopBang();
-    score += 15;
-  }
-
-  // Vehicle physics
-  const prevSpeed = speed;
-  if (state === 'RACING') {
-    const steerTarget = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-    steerAngle += (steerTarget - steerAngle) * Math.min(1, dt * 11);
-    yawLag += (steerAngle - yawLag) * Math.min(1, dt * 6.5);
-
-    let accel = 0;
-    if (input.gas || boostInfo.phase !== 'IDLE') accel += Config.baseAccel * boostInfo.mult;
-    if (input.brake) accel += Config.brakeAccel;
-    if (!input.gas && !input.brake && boostInfo.phase === 'IDLE') speed *= Math.pow(0.965, dt * 60);
-
-    const maxSpd = boostInfo.phase !== 'IDLE' ? Config.maxBoostSpeed : Config.maxBaseSpeed;
-    speed = Math.max(Config.maxReverseSpeed, Math.min(maxSpd, speed + accel * dt * 60));
-
-    lateral -= steerAngle * speed * 0.42 * dt * 60;
-    const maxLat = Config.trackWidth * 0.52;
-    if (Math.abs(lateral) > maxLat) {
-      lateral = Math.sign(lateral) * maxLat;
-      speed *= 0.94;
-    }
-
-    const prevT = trackT;
-    const dtTrack = (speed * 0.00195) * dt * 60;
-    trackT += dtTrack;
-
-    // Boost pads
-    const sampleNow = sampleTrackAt(trackT);
-    boostPads.forEach((bp) => {
-      if (sampleNow.pt.distanceTo(bp) < 6.5) {
-        boostCharge = Math.min(100, boostCharge + 35 * dt);
-      }
-    });
-
-    boostCharge = Math.min(100, boostCharge + (Math.abs(steerAngle) > 0.35 ? 11 : 4.5) * dt);
-    score += Math.max(0, speed) * dt * 18;
-    raceElapsed += dt;
-
-    if (Math.floor(trackT) > Math.floor(prevT)) {
-      const lapTime = raceElapsed - lapStartTime;
-      if (lap > 0 && (bestLap == null || lapTime < bestLap)) bestLap = lapTime;
-      lapStartTime = raceElapsed;
-      lap += 1;
-      if (lap > Config.totalLaps) {
-        state = 'FINISHED';
-        const rank = 1 + rivals.filter((r) => r.t > trackT).length;
-        document.getElementById('finish-pos').textContent = `P${rank} / 4`;
-        document.getElementById('finish-summary').textContent =
-          `總時間 ${raceElapsed.toFixed(2)}s · 最佳單圈 ${bestLap == null ? '--.--' : bestLap.toFixed(2)}s · 得分 ${Math.floor(score)}`;
-        document.getElementById('finish-overlay')?.classList.remove('hidden');
-      } else {
-        showCallout(`LAP ${lap} / ${Config.totalLaps}`);
+  let lastT = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    if (combo > 1) {
+      comboTimer -= dt;
+      if (comboFill) comboFill.style.width = `${Math.max(0, (comboTimer / comboMax) * 100)}%`;
+      if (comboTimer <= 0) {
+        combo = 1;
+        if (comboHud) comboHud.classList.add('hidden');
       }
     }
-  } else {
-    speed *= 0.94;
-    if (state === 'MENU') trackT = (trackT + dt * 0.022) % 1;
+    requestAnimationFrame(tick);
   }
-
-  // Update AI rivals
-  rivals.forEach((r) => {
-    if (state === 'RACING' || state === 'MENU') {
-      r.t += r.speed * 0.00165 * dt * 60;
-    }
-    const rs = sampleTrackAt(r.t);
-    const pos = rs.pt.clone().addScaledVector(rs.right, r.lane);
-    r.car.root.position.copy(pos);
-    r.car.root.rotation.y = rs.yaw;
-    r.car.spinWheels.forEach((w) => { w.rotation.x -= dt * 14; });
-  });
-
-  // Update Player car transform
-  const pSample = sampleTrackAt(trackT);
-  const playerPos = pSample.pt.clone().addScaledVector(pSample.right, lateral);
-  playerCar.root.position.copy(playerPos);
-  playerCar.root.rotation.y = pSample.yaw + steerAngle * 0.24 - yawLag * 0.14;
-  playerCar.body.rotation.z = steerAngle * 0.12;
-  playerCar.wheelPivot.rotation.z = steerAngle * 0.65;
-  playerCar.frontPivots.forEach((piv) => { piv.rotation.y = steerAngle * 0.42; });
-  playerCar.spinWheels.forEach((w) => { w.rotation.x -= speed * dt * 22; });
-  animateDrivers(playerCar.drivers, steerAngle, speed, simTime);
-
-  const flameVisible = boostInfo.phase !== 'IDLE';
-  const flameScale = boostInfo.phase === 'SURGE' ? 1.55 : boostInfo.phase === 'IGNITE' ? 1.15 : 0.72;
-  playerCar.flames.forEach((f) => {
-    f.visible = flameVisible;
-    f.scale.set(1, flameScale, 1);
-  });
-
-  // Ghost car slightly ahead for pacing reference
-  const gSample = sampleTrackAt(trackT + 0.03);
-  ghostCar.root.position.copy(gSample.pt);
-  ghostCar.root.rotation.y = gSample.yaw;
-
-  // Camera modes
-  const mode = COCKPIT_CONFIG_V4.cameraModes[camIdx];
-  const fwd = new THREE.Vector3(-Math.sin(pSample.yaw), 0, -Math.cos(pSample.yaw));
-  if (mode.id === 'chase') {
-    const desired = playerPos.clone().addScaledVector(fwd, -10.2).add(new THREE.Vector3(0, 4.1, 0));
-    camera.position.lerp(desired, 0.16);
-    camera.lookAt(playerPos.clone().addScaledVector(fwd, 14).add(new THREE.Vector3(0, 1.3, 0)));
-  } else if (mode.id === 'tail') {
-    const desired = playerPos.clone().addScaledVector(fwd, -6.6).add(new THREE.Vector3(0, 2.25, 0));
-    camera.position.lerp(desired, 0.22);
-    camera.lookAt(playerPos.clone().addScaledVector(fwd, 16).add(new THREE.Vector3(0, 1.1, 0)));
-  } else {
-    const desired = playerPos.clone().addScaledVector(fwd, 0.15).add(new THREE.Vector3(-0.38, 1.48, 0));
-    camera.position.copy(desired);
-    camera.lookAt(playerPos.clone().addScaledVector(fwd, 24).add(new THREE.Vector3(-0.38, 1.2, 0)));
-  }
-
-  // Telemetry & HUD
-  const kmh = Math.max(0, speed * Config.speedToKmhFactor);
-  const gear = Math.min(6, Math.max(1, Math.floor(kmh / 56) + 1));
-  const rpm = Math.min(8400, Math.max(1350, 1350 + ((kmh % 56) / 56) * 6500 + (boostInfo.phase !== 'IDLE' ? 600 : 0)));
-  const gLat = steerAngle * (kmh / 260) * 1.4;
-  const gLon = ((speed - prevSpeed) / Math.max(0.001, dt)) * 0.12;
-  const rank = 1 + rivals.filter((r) => r.t > trackT).length;
-  const ratio = ((trackT % 1) + 1) % 1;
-  const sec = COCKPIT_CONFIG_V4.sectors.find((s) => ratio >= s.startRatio && ratio < s.endRatio) || COCKPIT_CONFIG_V4.sectors[0];
-
-  if (calloutTimer > 0) {
-    calloutTimer -= dt;
-    if (calloutTimer <= 0) document.getElementById('callout')?.classList.remove('show');
-  }
-
-  audio.updateEngine(rpm, state === 'RACING');
-  updateHUD(kmh, gear, rpm, gLat, gLon, boostInfo, rank, sec.id);
-  drawMinimap(playerPos);
-
-  renderer.render(scene, camera);
-  requestAnimationFrame(loop);
-}
-
-telemetry.recordEvent?.('BOOT_OK', { version: COCKPIT_CONFIG_V4.version });
-requestAnimationFrame(loop);
+  requestAnimationFrame(tick);
+})();
