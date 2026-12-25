@@ -3,18 +3,29 @@ export const Config = Object.freeze({
   trackWidth: 22.0,
   totalLaps: 3,
   trackSamples: 620,
-  introDuration: 2.6,
-  countdownStepMs: 650,
+  introDuration: 2.2,
+  countdownStepMs: 600,
   maxBoostCharge: 100,
-  boostTriggerThreshold: 25,
-  baseAccel: 0.044,
-  boostAccel: 0.082,
-  brakeAccel: -0.072,
-  reverseAccel: -0.028,
-  maxBaseSpeed: 1.54,
-  maxBoostSpeed: 2.18,
-  maxReverseSpeed: -0.45,
-  speedToKmhFactor: 218,
+  boostTriggerThreshold: 20,
+  forwardOnly: true,
+  ultraMax: true,
+  baseAccel: 0.056,
+  boostAccel: 0.112,
+  brakeDecel: -0.068,
+  minForwardSpeed: 0.0,
+  maxBaseSpeed: 1.66,
+  maxBoostSpeed: 2.42,
+  speedToKmhFactor: 228,
+  drift: {
+    entryYawRate: 0.052,
+    slipAngleTarget: 0.42,
+    chargePerSec: 26,
+    miniTurboTier1: 0.65,
+    miniTurboTier2: 1.45,
+    exitImpulse: 0.34,
+    lateralGrip: 0.88,
+    driftGrip: 0.965
+  },
   themes: {
     pinkCyan: {
       label: '♡ PINK-CYAN',
@@ -40,8 +51,8 @@ export const Config = Object.freeze({
     deepIndigo: 0x1b1340,
     roadBase: 0x292052,
     inkOutline: 0x1b1530,
-    skin: 0xf4ccb2,
-    hair: 0x181522
+    skin: 0xf4c4a8,
+    hair: 0x14121c
   })
 });
 
@@ -56,27 +67,29 @@ export const SECTOR_TABLE = Object.freeze(
 );
 
 export const COCKPIT_CONFIG_V4 = {
-  version: '4.0.1',
+  version: '5.0.0-ULTRA',
   photoFeatureRemoved: true,
+  forwardOnly: true,
+  ultraQualityLocked: true,
   totalLaps: 3,
-  gearRatios: [0, 3.45, 2.32, 1.76, 1.39, 1.14, 0.94],
-  redlineRpm: 8400,
-  idleRpm: 1350,
+  gearRatios: [0, 3.55, 2.42, 1.84, 1.44, 1.18, 0.96],
+  redlineRpm: 8800,
+  idleRpm: 1650,
   tailBoost: {
-    minChargeToIgnite: 18,
-    igniteCost: 30,
-    totalDuration: 1.65,
-    igniteWindow: 0.24,
-    surgeWindow: 0.95,
-    igniteMult: 1.22,
-    surgeMult: 1.44,
-    exitMult: 1.18,
-    popBangChance: 0.45
+    minChargeToIgnite: 15,
+    igniteCost: 26,
+    totalDuration: 1.9,
+    igniteWindow: 0.25,
+    surgeWindow: 1.15,
+    igniteMult: 1.28,
+    surgeMult: 1.54,
+    exitMult: 1.24,
+    popBangChance: 0.62
   },
   cameraModes: [
-    { id: 'chase', label: '視角: 追尾', fov: 56 },
-    { id: 'tail', label: '視角: 帥尾', fov: 64 },
-    { id: 'cockpit', label: '視角: 座艙', fov: 72 }
+    { id: 'chase', label: '視角: 追尾', fov: 60 },
+    { id: 'tail', label: '視角: 帥尾', fov: 68 },
+    { id: 'cockpit', label: '視角: 座艙', fov: 76 }
   ],
   sectors: [
     { id: 'S1', name: 'Starlight Straight & Hairpin', startRatio: 0.0, endRatio: 0.34 },

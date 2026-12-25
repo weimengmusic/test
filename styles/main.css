@@ -516,3 +516,10 @@ code {
     bottom: 138px;
   }
 }
+
+/* v5 Ultra Max Drift & Shake */
+#game-wrap.shake-light { transform: translate3d(var(--jx, 0px), var(--jy, 0px), 0); }
+#game-wrap.drifting #vignette-fx { box-shadow: inset 0 0 90px rgba(255, 133, 200, 0.42); }
+#game-wrap.boosting #speed-lines { opacity: 0.92; filter: contrast(1.25); }
+.t-btn.drift { border-color: #9bf6ff; color: #9bf6ff; }
+.t-btn.boost { border-color: #ff85c8; color: #ffd6ee; }

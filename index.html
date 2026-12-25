@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>WeiMeng Starlight GT 5000 v4 — 3D Cockpit & Tail Boost</title>
+  <title>WeiMeng Starlight GT 5000 v5 — Ultra Max Forward Drift</title>
   <link rel="stylesheet" href="./styles/main.css" />
   <script type="importmap">
     {
@@ -14,7 +14,7 @@
   </script>
 </head>
 <body>
-  <div id="game-wrap" data-eco="false">
+  <div id="game-wrap" data-eco="false" data-ultra="true">
     <div id="viewport">
       <canvas id="race-canvas"></canvas>
     </div>
@@ -29,12 +29,11 @@
         <div class="chip"><span class="label">BEST</span><span class="val" id="hud-best">--.--</span></div>
         <div class="chip"><span class="label">SECTOR</span><span class="val" id="hud-sector">S1</span></div>
         <div class="chip"><span class="label">SCORE</span><span class="val" id="hud-score">0</span></div>
+        <div class="chip"><span class="label">ULTRA</span><span class="val">MAX</span></div>
       </div>
       <div class="right-controls">
         <button class="btn-mini" id="btn-cam" type="button">視角: 追尾</button>
         <button class="btn-mini" id="btn-theme" type="button">♡ PINK-CYAN</button>
-        <button class="btn-mini" id="btn-audio" type="button">音效: 開</button>
-        <button class="btn-mini" id="btn-eco" type="button">省電: 關</button>
         <button class="btn-mini" id="btn-reset" type="button">重置</button>
       </div>
     </header>
@@ -42,8 +41,8 @@
     <aside class="side-panel">
       <canvas id="minimap-box" width="132" height="132"></canvas>
       <div id="crew-status" class="crew-card">
-        <div class="crew-title">CREW TELEMETRY</div>
-        <div id="crew-note">READY FOR IGNITION</div>
+        <div class="crew-title">WEI &amp; MENG CREW</div>
+        <div id="crew-note">FORWARD DRIFT ULTRA READY</div>
         <div id="sector-feed" class="sector-feed"></div>
       </div>
     </aside>
@@ -57,54 +56,26 @@
         <button class="t-btn" data-key="right" type="button">▶</button>
       </div>
       <div class="touch-group">
-        <button class="t-btn" data-key="brake" type="button">煞車</button>
-        <button class="t-btn" data-key="gas" type="button">油門</button>
-        <button class="t-btn boost-btn" data-key="boost" type="button">帥尾衝刺</button>
+        <button class="t-btn drift" data-key="drift" type="button">甩尾</button>
+        <button class="t-btn boost" data-key="boost" type="button">衝刺</button>
+        <button class="t-btn gas" data-key="up" type="button">油門</button>
+        <button class="t-btn brake" data-key="down" type="button">減速</button>
       </div>
     </div>
 
-    <section id="cockpit-hud" aria-label="真人賽車儀表板">
-      <div class="shift-lights" id="shift-lights"></div>
-      <div class="hud-main">
-        <div class="g-box">
-          <div class="g-pad"><div class="g-dot" id="g-dot"></div></div>
-          <div class="g-label" id="g-readout">0.0 G</div>
+    <div class="bottom-hud">
+      <div class="gauge-box">
+        <div class="speed-num" id="hud-speed">0</div>
+        <div class="speed-unit">KM/H · FORWARD</div>
+        <div class="gear-row">
+          <span id="hud-gear">G1</span>
+          <span id="hud-rpm">1350 RPM</span>
+          <span id="hud-drift-state">GRIP</span>
         </div>
-        <div class="speed-center">
-          <div id="speed-num">0</div>
-          <div class="speed-unit">KM/H</div>
-        </div>
-        <div class="gear-box">
-          <div id="gear-badge">1</div>
-          <div id="rpm-text">1350 RPM</div>
-          <div id="brake-bar"><span id="brake-fill"></span></div>
-        </div>
+        <div class="bar-wrap"><div class="bar-fill" id="boost-bar"></div></div>
       </div>
-      <div class="boost-row">
-        <span class="boost-title">TAIL BOOST</span>
-        <div class="boost-track"><div id="boost-fill"></div></div>
-        <span id="boost-state">READY</span>
-      </div>
-    </section>
-
-    <div id="start-overlay">
-      <div class="badge">STARLIGHT GT 5000 · V4 FIXED</div>
-      <h1>WEIMENG COCKPIT EDITION</h1>
-      <p>
-        已修復模組載入、HUD 綁定與主迴圈衝突，強化 3D 賽道光影、換檔燈、G 力向量盤與<strong>三段式帥尾衝刺</strong>。<br />
-        <code>WASD / 方向鍵</code> 駕駛 · <code>Shift / Space</code> 帥尾衝刺 · <code>C</code> 切視角 · <code>T</code> 換色 · <code>R</code> 重置
-      </p>
-      <button id="start-btn" type="button">點火上場</button>
-    </div>
-
-    <div id="finish-overlay" class="hidden">
-      <div class="badge">RACE COMPLETE</div>
-      <h2 id="finish-pos">P1 / 4</h2>
-      <p id="finish-summary">總時間 --.--s · 最佳單圈 --.--s · 得分 0</p>
-      <button id="retry-btn" type="button">再跑一局</button>
     </div>
   </div>
-
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
