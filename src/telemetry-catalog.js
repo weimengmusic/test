@@ -4200,3 +4200,16 @@ export const TELEMETRY_PRESETS = Object.freeze([
   [4198, 118, 243.8, 0.98],
   [4199, 119, 245.9, 0.99],
 ]);
+
+
+export class TelemetryLogV4 {
+  constructor(limit = 18) {
+    this.limit = limit;
+    this.entries = [];
+  }
+  push(tag, detail) {
+    const stamp = new Date().toTimeString().slice(0, 8);
+    this.entries.unshift({ stamp, tag, detail });
+    if (this.entries.length > this.limit) this.entries.pop();
+  }
+}
