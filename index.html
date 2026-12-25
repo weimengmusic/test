@@ -3,12 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>WeiMeng Starlight GT 5000 v4 — Cockpit & Tail Boost</title>
+  <title>WeiMeng Starlight GT 5000 v4 — 3D Cockpit & Tail Boost</title>
   <link rel="stylesheet" href="./styles/main.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="game-wrap" data-eco="false">
-    <canvas id="race-canvas"></canvas>
+    <div id="viewport">
+      <canvas id="race-canvas"></canvas>
+    </div>
     <div id="speed-lines"></div>
     <div id="vignette-fx"></div>
 
@@ -23,6 +32,7 @@
       </div>
       <div class="right-controls">
         <button class="btn-mini" id="btn-cam" type="button">視角: 追尾</button>
+        <button class="btn-mini" id="btn-theme" type="button">♡ PINK-CYAN</button>
         <button class="btn-mini" id="btn-audio" type="button">音效: 開</button>
         <button class="btn-mini" id="btn-eco" type="button">省電: 關</button>
         <button class="btn-mini" id="btn-reset" type="button">重置</button>
@@ -30,7 +40,7 @@
     </header>
 
     <aside class="side-panel">
-      <canvas id="minimap-box" width="124" height="124"></canvas>
+      <canvas id="minimap-box" width="132" height="132"></canvas>
       <div id="crew-status" class="crew-card">
         <div class="crew-title">CREW TELEMETRY</div>
         <div id="crew-note">READY FOR IGNITION</div>
@@ -38,6 +48,7 @@
       </div>
     </aside>
 
+    <div id="countdown-banner" aria-live="assertive"></div>
     <div id="callout" aria-live="polite">TAIL BOOST</div>
 
     <div class="touch-pad">
@@ -65,7 +76,7 @@
         </div>
         <div class="gear-box">
           <div id="gear-badge">1</div>
-          <div id="rpm-text">1400 RPM</div>
+          <div id="rpm-text">1350 RPM</div>
           <div id="brake-bar"><span id="brake-fill"></span></div>
         </div>
       </div>
@@ -77,13 +88,20 @@
     </section>
 
     <div id="start-overlay">
-      <div class="badge">STARLIGHT GT 5000 · V4</div>
+      <div class="badge">STARLIGHT GT 5000 · V4 FIXED</div>
       <h1>WEIMENG COCKPIT EDITION</h1>
       <p>
-        已移除拍照功能，全面強化真人賽車儀表、換檔燈、G 力向量盤、KERBS 路肩回饋與<strong>三段式帥尾衝刺</strong>。<br />
-        <code>WASD / 方向鍵</code> 駕駛 · <code>Shift / Space</code> 帥尾衝刺 · <code>C</code> 切視角 · <code>R</code> 重置
+        已修復模組載入、HUD 綁定與主迴圈衝突，強化 3D 賽道光影、換檔燈、G 力向量盤與<strong>三段式帥尾衝刺</strong>。<br />
+        <code>WASD / 方向鍵</code> 駕駛 · <code>Shift / Space</code> 帥尾衝刺 · <code>C</code> 切視角 · <code>T</code> 換色 · <code>R</code> 重置
       </p>
       <button id="start-btn" type="button">點火上場</button>
+    </div>
+
+    <div id="finish-overlay" class="hidden">
+      <div class="badge">RACE COMPLETE</div>
+      <h2 id="finish-pos">P1 / 4</h2>
+      <p id="finish-summary">總時間 --.--s · 最佳單圈 --.--s · 得分 0</p>
+      <button id="retry-btn" type="button">再跑一局</button>
     </div>
   </div>
 
