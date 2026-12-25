@@ -115,3 +115,29 @@ export const AudioStudio = (() => {
   }
   return { init, setMood, toggleMute, updateEngine, playGreetingChime, playCountdownTick, playBoostBurst, playVictoryFanfare };
 })();
+
+
+export function playStarChime(combo = 1) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!window.__wmAudioCtx) window.__wmAudioCtx = new AudioCtx();
+    const ctx = window.__wmAudioCtx;
+    if (ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime;
+    const baseFreq = 587.33 * Math.pow(1.06, Math.min(combo, 12));
+    [baseFreq, baseFreq * 1.25, baseFreq * 1.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.045 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + idx * 0.045 + 0.3);
+    });
+  } catch (_) {}
+}

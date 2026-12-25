@@ -92,5 +92,16 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script type="module" src="src/main.js"></script>
+
+      <div id="combo-hud" class="combo-hud hidden" aria-live="polite">
+        <span class="combo-label">STAR COMBO</span>
+        <span id="combo-value" class="combo-value">x1</span>
+        <div class="combo-meter"><div id="combo-meter-fill" class="combo-meter-fill"></div></div>
+      </div>
+    
+<div class="hud-quick-actions">
+    <button id="btn-photo" class="hud-chip" type="button" title="拍照留念 (P)">📸 拍照</button>
+    <button id="btn-camera-mode" class="hud-chip" type="button" title="切換視角 (C)">🎥 視角</button>
+    </div>
 </body>
 </html>

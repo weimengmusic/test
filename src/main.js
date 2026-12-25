@@ -471,3 +471,93 @@ window.addEventListener('resize', () => {
 });
 
 resetGrid(); requestAnimationFrame(loop);
+
+
+// === WeiMeng v3 Interactive Layer ===
+(function initStarlightV3Layer() {
+  let combo = 1;
+  let comboTimer = 0;
+  const comboMax = 4.5;
+  let cameraModeIdx = 0;
+  const cameraModes = ['追尾星光', '全景巡航', '戲劇低角'];
+
+  const comboHud = document.getElementById('combo-hud');
+  const comboVal = document.getElementById('combo-value');
+  const comboFill = document.getElementById('combo-meter-fill');
+
+  function showToast(msg) {
+    const old = document.querySelector('.toast-banner');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'toast-banner';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1900);
+  }
+
+  function triggerPhotoCapture() {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return;
+    const flash = document.createElement('div');
+    flash.className = 'photo-flash';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 480);
+
+    try {
+      const link = document.createElement('a');
+      link.download = `weimeng-starlight-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('📸 已儲存星光賽道紀念照！');
+    } catch (_) {
+      showToast('📸 拍照特效已觸發（請使用瀏覽器截圖儲存）');
+    }
+  }
+
+  function bumpCombo() {
+    combo = Math.min(12, combo + 1);
+    comboTimer = comboMax;
+    if (comboHud && comboVal) {
+      comboHud.classList.remove('hidden');
+      comboHud.classList.add('pulse');
+      comboVal.textContent = `x${combo}`;
+      setTimeout(() => comboHud.classList.remove('pulse'), 180);
+    }
+    import('./audio.js').then(m => m.playStarChime && m.playStarChime(combo)).catch(() => {});
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'p' || e.key === 'P') triggerPhotoCapture();
+    if (e.key === 'c' || e.key === 'C') {
+      cameraModeIdx = (cameraModeIdx + 1) % cameraModes.length;
+      window.__wmCameraMode = cameraModeIdx;
+      showToast(`🎥 視角切換：${cameraModes[cameraModeIdx]}`);
+    }
+    if (e.key === 'b' || e.key === 'B' || e.key === 'Shift') {
+      bumpCombo();
+    }
+  });
+
+  document.getElementById('btn-photo')?.addEventListener('click', triggerPhotoCapture);
+  document.getElementById('btn-camera-mode')?.addEventListener('click', () => {
+    cameraModeIdx = (cameraModeIdx + 1) % cameraModes.length;
+    window.__wmCameraMode = cameraModeIdx;
+    showToast(`🎥 視角切換：${cameraModes[cameraModeIdx]}`);
+  });
+
+  let lastT = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    if (combo > 1) {
+      comboTimer -= dt;
+      if (comboFill) comboFill.style.width = `${Math.max(0, (comboTimer / comboMax) * 100)}%`;
+      if (comboTimer <= 0) {
+        combo = 1;
+        if (comboHud) comboHud.classList.add('hidden');
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();

@@ -281,3 +281,91 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .starlight-tier-238 { --tier-index: 238; opacity: 0.8; }
 .starlight-tier-239 { --tier-index: 239; opacity: 0.9; }
 .starlight-tier-240 { --tier-index: 240; opacity: 0.4; }
+
+
+/* === WeiMeng Starlight GT v3 Polish === */
+.combo-hud {
+  position: fixed;
+  top: 78px;
+  right: 20px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(24, 22, 46, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 194, 226, 0.45);
+  box-shadow: 0 10px 28px rgba(155, 198, 255, 0.22);
+  color: #fff6fb;
+  pointer-events: none;
+  transition: transform 0.18s ease, opacity 0.25s ease;
+}
+.combo-hud.hidden { opacity: 0; transform: translateY(-8px) scale(0.96); }
+.combo-hud.pulse { transform: scale(1.08); }
+.combo-label { font-size: 10px; letter-spacing: 0.14em; color: #ffd1e8; font-weight: 700; }
+.combo-value { font-size: 22px; font-weight: 900; line-height: 1; text-shadow: 0 0 14px rgba(255, 155, 212, 0.75); }
+.combo-meter { width: 110px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden; }
+.combo-meter-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #9bc6ff, #ffc2e2, #fff0a8); transition: width 0.08s linear; }
+
+.hud-quick-actions {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 32;
+  display: flex;
+  gap: 8px;
+}
+.hud-chip {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 236, 0.5);
+  background: rgba(26, 24, 52, 0.72);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.hud-chip:hover {
+  background: rgba(255, 166, 214, 0.28);
+  box-shadow: 0 0 18px rgba(255, 182, 224, 0.45);
+  transform: translateY(-1px);
+}
+.hud-chip:active { transform: scale(0.95); }
+
+.photo-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: radial-gradient(circle, rgba(255,255,255,0.95), rgba(255,214,236,0.65));
+  pointer-events: none;
+  animation: starFlash 0.45s ease-out forwards;
+}
+@keyframes starFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.toast-banner {
+  position: fixed;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(24, 22, 48, 0.85);
+  border: 1px solid rgba(182, 218, 255, 0.55);
+  color: #eef6ff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  animation: toastPop 0.25s ease-out;
+}
+@keyframes toastPop {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
