@@ -75,3 +75,51 @@ export function buildStarlightGT(primaryHex, accentHex, isPlayer, isGhost = fals
 
   return { root, body, paintMat, accentMat, brakeMat, flames, wheelPivot, frontPivots, spinWheels, drivers };
 }
+
+
+export class TailBoostController {
+  constructor(cfg) {
+    this.cfg = cfg;
+    this.timer = 0;
+    this.phase = 'IDLE'; // IDLE | IGNITE | SURGE | TAIL_EXIT
+    this.exitElapsed = 0;
+  }
+  tryIgnite(charge) {
+    if (charge >= this.cfg.minChargeToIgnite && this.timer <= 0.15) {
+      this.timer = this.cfg.totalDuration;
+      this.phase = 'IGNITE';
+      this.exitElapsed = 0;
+      return { ignited: true, cost: this.cfg.igniteCost };
+    }
+    return { ignited: false, cost: 0 };
+  }
+  step(dt) {
+    if (this.timer <= 0) {
+      this.phase = 'IDLE';
+      this.exitElapsed = 0;
+      return { mult: 1.0, phase: 'IDLE', justFinished: false, popBang: false };
+    }
+    this.timer -= dt;
+    const cfg = this.cfg;
+    let mult = 1.0;
+    let popBang = false;
+    if (this.timer > cfg.totalDuration - cfg.igniteWindow) {
+      this.phase = 'IGNITE';
+      mult = cfg.igniteMult;
+    } else if (this.timer > cfg.totalDuration - cfg.igniteWindow - cfg.surgeWindow) {
+      this.phase = 'SURGE';
+      mult = cfg.surgeMult;
+    } else {
+      this.phase = 'TAIL_EXIT';
+      mult = cfg.exitMult;
+      this.exitElapsed += dt;
+      if (Math.random() < cfg.popBangChance * dt * 10) popBang = true;
+    }
+    const justFinished = this.timer <= 0;
+    if (justFinished) {
+      this.phase = 'IDLE';
+      this.exitElapsed = 0;
+    }
+    return { mult, phase: this.phase, justFinished, popBang };
+  }
+}

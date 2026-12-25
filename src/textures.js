@@ -46,3 +46,19 @@ export const TextureAtlas = (() => {
   }
   return { createSkyTexture, createEnvTexture, createRoadTexture };
 })();
+
+
+export function buildAsphaltPattern(ctx, eco = false) {
+  const c = document.createElement('canvas');
+  c.width = eco ? 32 : 64;
+  c.height = eco ? 32 : 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#202634';
+  g.fillRect(0, 0, c.width, c.height);
+  const dots = eco ? 40 : 160;
+  for (let i = 0; i < dots; i++) {
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.14)';
+    g.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+  }
+  return ctx.createPattern(c, 'repeat');
+}

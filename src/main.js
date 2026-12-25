@@ -561,3 +561,438 @@ resetGrid(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(tick);
 })();
+
+
+import { COCKPIT_CONFIG_V4 } from './config.js';
+import { CockpitAudioEngineV4 } from './audio.js';
+import { getCrewRadioLine } from './characters.js';
+import { TailBoostController } from './vehicle.js';
+import { TelemetryLogV4 } from './telemetry-catalog.js';
+
+(() => {
+  const canvas = document.getElementById('race-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const mini = document.getElementById('minimap-box');
+  const mctx = mini ? mini.getContext('2d') : null;
+  const wrap = document.getElementById('game-wrap');
+  const speedLines = document.getElementById('speed-lines');
+  const vignette = document.getElementById('vignette-fx');
+  const callout = document.getElementById('callout');
+  const crewNote = document.getElementById('crew-note');
+  const sectorFeed = document.getElementById('sector-feed');
+
+  const shiftLights = document.getElementById('shift-lights');
+  const leds = [];
+  if (shiftLights && shiftLights.children.length === 0) {
+    for (let i = 0; i < 10; i++) {
+      const el = document.createElement('div');
+      el.className = 'shift-led';
+      shiftLights.appendChild(el);
+      leds.push(el);
+    }
+  }
+
+  const audio = new CockpitAudioEngineV4();
+  const boostCtrl = new TailBoostController(COCKPIT_CONFIG_V4.tailBoost);
+  const telemetryLog = new TelemetryLogV4(6);
+
+  const STORAGE_KEY = 'weimeng_gt_v4_best_lap';
+  let bestLap = Number(localStorage.getItem(STORAGE_KEY) || 0) || null;
+  let eco = false;
+  let camIdx = 0;
+  let started = false;
+  let calloutTimer = null;
+
+  const SEG_COUNT = 320;
+  const SEG_LEN = 200;
+  const track = Array.from({ length: SEG_COUNT }, (_, i) => {
+    let curve = 0;
+    if (i > 24 && i < 74) curve = Math.sin(((i - 24) / 50) * Math.PI) * 2.5;
+    else if (i > 106 && i < 158) curve = -Math.sin(((i - 106) / 50) * Math.PI) * 3.2;
+    else if (i > 184 && i < 248) curve = Math.sin(((i - 184) / 64) * Math.PI * 2) * 2.3;
+    else if (i > 268 && i < 308) curve = Math.sin(((i - 268) / 40) * Math.PI) * 2.9;
+    return { index: i, curve };
+  });
+
+  const car = {
+    z: 0, x: 0, speed: 0, maxSpeed: 14200,
+    steer: 0, yawLag: 0, driftCharge: 55,
+    gLat: 0, gLon: 0, lap: 1, lapTime: 0, score: 0,
+    nearMissCd: 0, particles: []
+  };
+
+  const rivals = [
+    { offset: -0.45, z: 18000, speed: 9900, color: '#ff8fb8' },
+    { offset: 0.48,  z: 33000, speed: 10700, color: '#78d6ff' },
+    { offset: -0.14, z: 50000, speed: 11400, color: '#ffd447' }
+  ];
+
+  const input = { left: false, right: false, gas: false, brake: false, boost: false };
+
+  function showCallout(text, color = '#78d6ff') {
+    if (!callout) return;
+    callout.textContent = text;
+    callout.style.color = color;
+    callout.style.borderColor = color;
+    callout.classList.add('show');
+    clearTimeout(calloutTimer);
+    calloutTimer = setTimeout(() => callout.classList.remove('show'), 950);
+    telemetryLog.push('EVT', text);
+  }
+
+  function resetRace() {
+    car.z = 0; car.x = 0; car.speed = 0; car.steer = 0; car.yawLag = 0;
+    car.driftCharge = 55; car.lap = 1; car.lapTime = 0; car.score = 0;
+    car.particles.length = 0;
+    boostCtrl.timer = 0; boostCtrl.phase = 'IDLE';
+    showCallout('GRID RESET // 重新起跑', '#3dff9a');
+  }
+
+  function cycleCam() {
+    camIdx = (camIdx + 1) % COCKPIT_CONFIG_V4.cameraModes.length;
+    const btn = document.getElementById('btn-cam');
+    if (btn) btn.textContent = COCKPIT_CONFIG_V4.cameraModes[camIdx].label;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = true;
+    if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = true;
+    if (['ArrowUp', 'KeyW'].includes(e.code)) input.gas = true;
+    if (['ArrowDown', 'KeyS'].includes(e.code)) input.brake = true;
+    if (['ShiftLeft', 'ShiftRight', 'Space'].includes(e.code)) { e.preventDefault(); input.boost = true; }
+    if (e.code === 'KeyC') cycleCam();
+    if (e.code === 'KeyR') resetRace();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = false;
+    if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = false;
+    if (['ArrowUp', 'KeyW'].includes(e.code)) input.gas = false;
+    if (['ArrowDown', 'KeyS'].includes(e.code)) input.brake = false;
+    if (['ShiftLeft', 'ShiftRight', 'Space'].includes(e.code)) input.boost = false;
+  });
+
+  document.querySelectorAll('.t-btn').forEach((btn) => {
+    const k = btn.dataset.key;
+    const down = (ev) => { ev.preventDefault(); input[k] = true; btn.classList.add('pressed'); };
+    const up = (ev) => { ev.preventDefault(); input[k] = false; btn.classList.remove('pressed'); };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+  });
+
+  document.getElementById('btn-cam')?.addEventListener('click', cycleCam);
+  document.getElementById('btn-audio')?.addEventListener('click', (e) => {
+    audio.setEnabled(!audio.enabled);
+    e.target.textContent = `音效: ${audio.enabled ? '開' : '關'}`;
+  });
+  document.getElementById('btn-eco')?.addEventListener('click', (e) => {
+    eco = !eco;
+    if (wrap) wrap.dataset.eco = String(eco);
+    e.target.textContent = `省電: ${eco ? '開' : '關'}`;
+    e.target.classList.toggle('active', eco);
+    resize();
+  });
+  document.getElementById('btn-reset')?.addEventListener('click', resetRace);
+  document.getElementById('start-btn')?.addEventListener('click', () => {
+    audio.unlock();
+    started = true;
+    const overlay = document.getElementById('start-overlay');
+    if (overlay) overlay.style.display = 'none';
+    audio.playPopBang(1.25);
+    showCallout('ENGINE ON // 帥尾待命', '#ff8fb8');
+  });
+
+  function resize() {
+    const dpr = eco ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function spawnParticles(n, color, spread = 1) {
+    if (eco) return;
+    for (let i = 0; i < n; i++) {
+      car.particles.push({
+        x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 120 * spread,
+        y: window.innerHeight * 0.74 + (Math.random() - 0.5) * 20,
+        vx: (Math.random() - 0.5) * 260 * spread,
+        vy: -50 - Math.random() * 140,
+        life: 0.25 + Math.random() * 0.3,
+        maxLife: 0.55,
+        size: 3 + Math.random() * 5,
+        color
+      });
+    }
+  }
+
+  function update(dt) {
+    if (!started) return;
+    const prevSpeed = car.speed;
+    const trackLen = SEG_COUNT * SEG_LEN;
+    const seg = track[Math.floor(car.z / SEG_LEN) % SEG_COUNT];
+
+    const steerTarget = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    car.steer += (steerTarget - car.steer) * Math.min(1, dt * 11.5);
+
+    if (input.boost) {
+      const ig = boostCtrl.tryIgnite(car.driftCharge);
+      if (ig.ignited) {
+        car.driftCharge = Math.max(0, car.driftCharge - ig.cost);
+        audio.playPopBang(1.45);
+        if (navigator.vibrate) navigator.vibrate([25, 18, 42]);
+        showCallout('TAIL IGNITE // 帥尾點火', '#ff8fb8');
+      }
+    }
+
+    const b = boostCtrl.step(dt);
+    if (b.phase === 'SURGE') spawnParticles(2, '#78d6ff', 1.25);
+    if (b.phase === 'TAIL_EXIT') {
+      spawnParticles(2, '#ff3b5c', 0.95);
+      if (b.popBang) audio.playPopBang(0.85);
+    }
+    if (b.justFinished) showCallout('POP & BANG // 帥尾收官', '#ffd447');
+
+    const onKerbs = Math.abs(car.x) > 0.92 && Math.abs(car.x) <= 1.16;
+    const offRoad = Math.abs(car.x) > 1.16;
+    const accel = input.gas ? 7200 : (input.brake ? -11800 : -2150);
+    const maxEff = car.maxSpeed * b.mult * (offRoad ? 0.66 : 1);
+    car.speed = Math.max(0, Math.min(maxEff, car.speed + accel * dt));
+
+    const speedRatio = Math.min(1, car.speed / 4600);
+    car.x += car.steer * dt * 1.48 * speedRatio;
+    car.x -= seg.curve * dt * 0.36 * speedRatio;
+    car.x = Math.max(-1.45, Math.min(1.45, car.x));
+
+    const isDrifting = Math.abs(car.steer) > 0.42 && car.speed > 4300;
+    const exitWiggle = b.phase === 'TAIL_EXIT' ? Math.sin(boostCtrl.exitElapsed * 20) * 0.09 : 0;
+    const targetYaw = car.steer * (isDrifting ? 0.35 : 0.14) + exitWiggle;
+    car.yawLag += (targetYaw - car.yawLag) * Math.min(1, dt * 8.8);
+
+    if (isDrifting) {
+      car.driftCharge = Math.min(100, car.driftCharge + dt * 25);
+      car.score += Math.floor(dt * 150);
+      spawnParticles(1, '#f3f6ff', 0.7);
+    } else {
+      car.driftCharge = Math.min(100, car.driftCharge + dt * 4.8);
+    }
+
+    car.gLat += (car.steer * speedRatio * (isDrifting ? 1.9 : 1.05) - car.gLat) * Math.min(1, dt * 10);
+    car.gLon += (((car.speed - prevSpeed) / (dt * 6400)) - car.gLon) * Math.min(1, dt * 10);
+
+    car.z += car.speed * dt;
+    car.lapTime += dt;
+    if (car.z >= trackLen) {
+      car.z -= trackLen;
+      if (bestLap === null || car.lapTime < bestLap) {
+        bestLap = car.lapTime;
+        localStorage.setItem(STORAGE_KEY, bestLap.toFixed(2));
+      }
+      car.lapTime = 0;
+      car.lap = Math.min(COCKPIT_CONFIG_V4.totalLaps, car.lap + 1);
+      showCallout(`LAP ${car.lap} // CLEAN EXIT`, '#3dff9a');
+    }
+
+    car.nearMissCd = Math.max(0, car.nearMissCd - dt);
+    let ahead = 0;
+    rivals.forEach((r) => {
+      r.z = (r.z + r.speed * dt) % trackLen;
+      if (r.z > car.z) ahead += 1;
+      const dz = Math.abs(r.z - car.z);
+      const dx = Math.abs(r.offset - car.x);
+      if (dz < 360 && dx < 0.25) {
+        car.speed *= 0.72;
+        car.driftCharge = Math.max(0, car.driftCharge - 14);
+        showCallout('BUMP // 碰撞減速', '#ff3b5c');
+      } else if (dz < 560 && dx < 0.58 && car.nearMissCd <= 0 && car.speed > 5200) {
+        car.nearMissCd = 1.35;
+        car.driftCharge = Math.min(100, car.driftCharge + 15);
+        car.score += 350;
+        showCallout('NEAR MISS +350', '#3dff9a');
+      }
+    });
+
+    for (let i = car.particles.length - 1; i >= 0; i--) {
+      const p = car.particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) car.particles.splice(i, 1);
+    }
+
+    const kmh = (car.speed / car.maxSpeed) * 320;
+    const gear = Math.min(6, Math.max(1, Math.floor(kmh / 53) + 1));
+    const rpmRatio = Math.min(1, Math.max(0.15, (kmh - (gear - 1) * 53) / 57));
+    const rpm = Math.floor(COCKPIT_CONFIG_V4.idleRpm + rpmRatio * (COCKPIT_CONFIG_V4.redlineRpm - COCKPIT_CONFIG_V4.idleRpm));
+
+    audio.updateTelemetry({ speedKmh: kmh, rpmRatio, isBoosting: b.phase !== 'IDLE', isDrifting, onKerbs });
+
+    if (speedLines) {
+      const sl = b.phase === 'SURGE' ? 0.94 : (b.phase !== 'IDLE' ? 0.58 : Math.max(0, (kmh - 220) / 130) * 0.42);
+      speedLines.style.opacity = (eco ? sl * 0.4 : sl).toFixed(2);
+    }
+    if (vignette) {
+      vignette.style.opacity = (offRoad ? 0.7 : (b.phase === 'TAIL_EXIT' ? 0.45 : 0)).toFixed(2);
+    }
+
+    const ratio = car.z / trackLen;
+    const sec = COCKPIT_CONFIG_V4.sectors.find((s) => ratio >= s.startRatio && ratio < s.endRatio) || COCKPIT_CONFIG_V4.sectors[0];
+
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('hud-lap', `${car.lap} / ${COCKPIT_CONFIG_V4.totalLaps}`);
+    setTxt('hud-pos', `P${ahead + 1}/${rivals.length + 1}`);
+    setTxt('hud-time', car.lapTime.toFixed(2));
+    setTxt('hud-best', bestLap ? bestLap.toFixed(2) : '--.--');
+    setTxt('hud-sector', sec.id);
+    setTxt('hud-score', car.score.toLocaleString());
+    setTxt('speed-num', String(Math.round(kmh)));
+    setTxt('gear-badge', String(gear));
+    setTxt('rpm-text', `${rpm} RPM`);
+    setTxt('boost-state', b.phase === 'IDLE' ? (car.driftCharge >= 18 ? 'READY' : 'CHARGE') : b.phase);
+    setTxt('g-readout', `${Math.hypot(car.gLat, car.gLon).toFixed(1)} G`);
+
+    const boostFill = document.getElementById('boost-fill');
+    if (boostFill) boostFill.style.width = `${car.driftCharge}%`;
+    const brakeFill = document.getElementById('brake-fill');
+    if (brakeFill) brakeFill.style.width = `${input.brake ? 100 : 0}%`;
+
+    const gDot = document.getElementById('g-dot');
+    if (gDot) {
+      gDot.style.transform = `translate(calc(-50% + ${Math.max(-14, Math.min(14, car.gLat * 10))}px), calc(-50% + ${Math.max(-14, Math.min(14, -car.gLon * 12))}px))`;
+    }
+
+    const lit = Math.round(rpmRatio * 10);
+    leds.forEach((led, idx) => {
+      led.className = 'shift-led';
+      if (idx < lit) led.classList.add(idx < 4 ? 'on-g' : (idx < 7 ? 'on-y' : 'on-r'));
+    });
+
+    if (crewNote) crewNote.textContent = getCrewRadioLine({ boostPhase: b.phase, isDrifting, speedKmh: kmh });
+    if (sectorFeed) {
+      sectorFeed.innerHTML = telemetryLog.entries.slice(0, 3).map((e) => `<div>${e.stamp} ${e.detail}</div>`).join('');
+    }
+  }
+
+  function render() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const cam = COCKPIT_CONFIG_V4.cameraModes[camIdx];
+    ctx.clearRect(0, 0, w, h);
+
+    const horizonY = h * cam.horizonRatio + (boostCtrl.phase !== 'IDLE' ? 9 : 0);
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, '#090e1c');
+    sky.addColorStop(1, '#203052');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, horizonY);
+    ctx.fillStyle = '#0c1019';
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    const base = Math.floor(car.z / SEG_LEN);
+    const depthCount = eco ? 52 : 92;
+    let xAcc = 0, dxAcc = 0;
+    const pts = [];
+    for (let n = 0; n < depthCount; n++) {
+      const seg = track[(base + n) % SEG_COUNT];
+      const depth = (n + 1) * 0.045;
+      const scale = 1 / (depth + 0.14);
+      dxAcc += seg.curve * 0.42;
+      xAcc += dxAcc * 0.04;
+      pts.push({
+        x: w * 0.5 + (xAcc - car.x * 16) * scale * 2.2,
+        y: horizonY + (h - horizonY) * (1 - 1 / (1 + depth * 2.8)),
+        w: w * 0.86 * scale * 0.22,
+        idx: seg.index
+      });
+    }
+
+    for (let i = pts.length - 1; i > 0; i--) {
+      const p1 = pts[i], p0 = pts[i - 1];
+      const alt = Math.floor(p0.idx / 2) % 2 === 0;
+      ctx.fillStyle = alt ? '#14232c' : '#101b22';
+      ctx.fillRect(0, p1.y, w, p0.y - p1.y + 1);
+
+      ctx.fillStyle = alt ? '#ff3b5c' : '#f3f6ff';
+      ctx.beginPath();
+      ctx.moveTo(p1.x - p1.w * 1.12, p1.y); ctx.lineTo(p1.x + p1.w * 1.12, p1.y);
+      ctx.lineTo(p0.x + p0.w * 1.12, p0.y); ctx.lineTo(p0.x - p0.w * 1.12, p0.y);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = alt ? '#232938' : '#202634';
+      ctx.beginPath();
+      ctx.moveTo(p1.x - p1.w, p1.y); ctx.lineTo(p1.x + p1.w, p1.y);
+      ctx.lineTo(p0.x + p0.w, p0.y); ctx.lineTo(p0.x - p0.w, p0.y);
+      ctx.closePath(); ctx.fill();
+    }
+
+    const carW = 134 * cam.carScale;
+    const carH = 54 * cam.carScale;
+    ctx.save();
+    ctx.translate(w * 0.5 + car.yawLag * 95, h * cam.carYRatio);
+    ctx.rotate(car.yawLag * 0.35);
+    ctx.shadowColor = '#ff3b5c';
+    ctx.shadowBlur = boostCtrl.phase !== 'IDLE' ? 28 : (input.brake ? 22 : 10);
+    ctx.fillStyle = '#182235';
+    ctx.beginPath();
+    ctx.roundRect(-carW * 0.5, -carH * 0.5, carW, carH, 14);
+    ctx.fill();
+    ctx.fillStyle = '#ff8fb8';
+    ctx.fillRect(-carW * 0.54, -carH * 0.65, carW * 1.08, 10);
+
+    if (boostCtrl.phase !== 'IDLE') {
+      const len = boostCtrl.phase === 'SURGE' ? 48 : 30;
+      ctx.fillStyle = boostCtrl.phase === 'TAIL_EXIT' ? '#ff3b5c' : '#78d6ff';
+      [-carW * 0.24, carW * 0.24].forEach((ex) => {
+        ctx.beginPath();
+        ctx.moveTo(ex - 8, carH * 0.45);
+        ctx.lineTo(ex + 8, carH * 0.45);
+        ctx.lineTo(ex + (Math.random() - 0.5) * 10, carH * 0.45 + len);
+        ctx.closePath(); ctx.fill();
+      });
+    }
+    ctx.fillStyle = input.brake || boostCtrl.phase !== 'IDLE' ? '#ff3b5c' : '#a81c36';
+    ctx.fillRect(-carW * 0.42, carH * 0.12, carW * 0.84, 9);
+    ctx.restore();
+
+    car.particles.forEach((p) => {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    if (mctx) {
+      mctx.clearRect(0, 0, 124, 124);
+      mctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      mctx.lineWidth = 3;
+      mctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const ang = (i / 60) * Math.PI * 2;
+        const mx = 62 + Math.cos(ang) * 40;
+        const my = 62 + Math.sin(ang) * 40;
+        if (i === 0) mctx.moveTo(mx, my); else mctx.lineTo(mx, my);
+      }
+      mctx.stroke();
+      const trackLen = SEG_COUNT * SEG_LEN;
+      rivals.forEach((r) => {
+        const ra = (r.z / trackLen) * Math.PI * 2;
+        mctx.fillStyle = r.color;
+        mctx.beginPath(); mctx.arc(62 + Math.cos(ra) * 40, 62 + Math.sin(ra) * 40, 3, 0, Math.PI * 2); mctx.fill();
+      });
+      const pa = (car.z / trackLen) * Math.PI * 2;
+      mctx.fillStyle = '#ffffff';
+      mctx.beginPath(); mctx.arc(62 + Math.cos(pa) * 40, 62 + Math.sin(pa) * 40, 4.5, 0, Math.PI * 2); mctx.fill();
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();

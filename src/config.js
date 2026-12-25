@@ -167,3 +167,34 @@ export const SECTOR_TABLE = Object.freeze([
   { id: 118, u: 0.9833, name: 'S119', apexBonus: 1.25, hint: 'FLOW' },
   { id: 119, u: 0.9917, name: 'S120', apexBonus: 1.50, hint: 'FLOW' }
 ]);
+
+
+export const COCKPIT_CONFIG_V4 = {
+  version: '4.0.0',
+  photoFeatureRemoved: true,
+  totalLaps: 3,
+  gearRatios: [0, 3.45, 2.32, 1.76, 1.39, 1.14, 0.94],
+  redlineRpm: 8400,
+  idleRpm: 1350,
+  tailBoost: {
+    minChargeToIgnite: 18,
+    igniteCost: 35,
+    totalDuration: 1.65,
+    igniteWindow: 0.24,
+    surgeWindow: 0.95,
+    igniteMult: 1.20,
+    surgeMult: 1.42,
+    exitMult: 1.16,
+    popBangChance: 0.42
+  },
+  cameraModes: [
+    { id: 'chase', label: '視角: 追尾', horizonRatio: 0.42, carYRatio: 0.72, carScale: 1.0 },
+    { id: 'tail',  label: '視角: 帥尾', horizonRatio: 0.45, carYRatio: 0.77, carScale: 1.22 },
+    { id: 'cockpit', label: '視角: 座艙', horizonRatio: 0.47, carYRatio: 0.86, carScale: 1.38 }
+  ],
+  sectors: [
+    { id: 'S1', name: 'Starlight Straight & Hairpin', startRatio: 0.0, endRatio: 0.34 },
+    { id: 'S2', name: 'WeiMeng S-Chicane', startRatio: 0.34, endRatio: 0.68 },
+    { id: 'S3', name: 'Pop & Bang Final Sector', startRatio: 0.68, endRatio: 1.0 }
+  ]
+};

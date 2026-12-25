@@ -1,107 +1,92 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>WEIMENG STARLIGHT GT · 5000-Line Atelier Edition</title>
-  <link rel="stylesheet" href="styles/main.css" />
+  <title>WeiMeng Starlight GT 5000 v4 — Cockpit & Tail Boost</title>
+  <link rel="stylesheet" href="./styles/main.css" />
 </head>
 <body>
-  <div id="viewport"></div>
-  <div id="vignette"></div>
-  <div id="boost-overlay"></div>
-  <div id="flash-overlay"></div>
-  <div id="countdown">3</div>
-  <div id="emote-bubble">嗨！一起出發吧 ★</div>
+  <div id="game-wrap" data-eco="false">
+    <canvas id="race-canvas"></canvas>
+    <div id="speed-lines"></div>
+    <div id="vignette-fx"></div>
 
-  <div id="entrance-banner">
-    <div class="sub">DRIVER ENTRANCE · WEIMENG ATELIER</div>
-    <div class="main">崴崴 &amp; 孟孟 揮手打招呼，準備出發！</div>
-    <button id="skip-intro-btn" type="button">跳過進場</button>
-  </div>
-
-  <div id="hud">
-    <div class="top-bar">
-      <div class="cluster">
-        <div class="card-hud"><div class="lbl">LAP</div><div class="val" id="lap-val">1/2</div></div>
-        <div class="card-hud"><div class="lbl">LAP TIME</div><div class="val" id="cur-time">00:00.00</div></div>
-        <div class="card-hud"><div class="lbl">DELTA</div><div class="val" id="delta-val">--.--</div></div>
-        <div class="card-hud"><div class="lbl">BEST</div><div class="val" id="best-time">--:--.--</div></div>
-        <div class="card-hud"><div class="lbl">SCORE</div><div class="val" id="score-val" style="font-size:15px;color:#ffd166;">0</div></div>
-        <div class="card-hud"><div class="lbl">FPS</div><div class="val" id="fps-val" style="font-size:15px;color:#ffd1eb;">60</div></div>
+    <header class="top-bar">
+      <div class="telemetry-strip">
+        <div class="chip"><span class="label">LAP</span><span class="val" id="hud-lap">1 / 3</span></div>
+        <div class="chip"><span class="label">POS</span><span class="val" id="hud-pos">P1/4</span></div>
+        <div class="chip"><span class="label">TIME</span><span class="val" id="hud-time">00.00</span></div>
+        <div class="chip"><span class="label">BEST</span><span class="val" id="hud-best">--.--</span></div>
+        <div class="chip"><span class="label">SECTOR</span><span class="val" id="hud-sector">S1</span></div>
+        <div class="chip"><span class="label">SCORE</span><span class="val" id="hud-score">0</span></div>
       </div>
-      <div class="cluster">
-        <button class="hud-btn" id="theme-btn" type="button">♡ PINK-CYAN</button>
-        <button class="hud-btn" id="mute-btn" type="button">♪ BGM ON</button>
-        <button class="hud-btn" id="quality-btn" type="button">✦ ULTRA</button>
-        <div class="card-hud" style="text-align:right;">
-          <div class="lbl">CAM (V) · GHOST (G)</div>
-          <div class="val" id="cam-val" style="font-size:13px;color:#9bf6ff;">CHASE · ON</div>
-        </div>
-        <div id="minimap-box"><canvas id="minimap" width="116" height="116"></canvas></div>
+      <div class="right-controls">
+        <button class="btn-mini" id="btn-cam" type="button">視角: 追尾</button>
+        <button class="btn-mini" id="btn-audio" type="button">音效: 開</button>
+        <button class="btn-mini" id="btn-eco" type="button">省電: 關</button>
+        <button class="btn-mini" id="btn-reset" type="button">重置</button>
       </div>
-    </div>
+    </header>
 
-    <div class="bottom-hud">
-      <div id="telemetry-msg"></div>
-      <div class="dash">
-        <div class="gear" id="gear-val">1</div>
-        <div class="spd"><span id="spd-val">0</span><span class="unit">KM/H</span></div>
-        <div class="meters">
-          <div class="m-row"><span>RPM</span><div class="m-bg"><div id="rpm-bar"></div></div></div>
-          <div class="m-row"><span>APEX</span><div class="m-bg"><div id="boost-bar"></div></div></div>
-        </div>
+    <aside class="side-panel">
+      <canvas id="minimap-box" width="124" height="124"></canvas>
+      <div id="crew-status" class="crew-card">
+        <div class="crew-title">CREW TELEMETRY</div>
+        <div id="crew-note">READY FOR IGNITION</div>
+        <div id="sector-feed" class="sector-feed"></div>
+      </div>
+    </aside>
+
+    <div id="callout" aria-live="polite">TAIL BOOST</div>
+
+    <div class="touch-pad">
+      <div class="touch-group">
+        <button class="t-btn" data-key="left" type="button">◀</button>
+        <button class="t-btn" data-key="right" type="button">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="t-btn" data-key="brake" type="button">煞車</button>
+        <button class="t-btn" data-key="gas" type="button">油門</button>
+        <button class="t-btn boost-btn" data-key="boost" type="button">帥尾衝刺</button>
       </div>
     </div>
-  </div>
 
-  <div class="t-left">
-    <div class="t-btn" id="t-left">◀</div>
-    <div class="t-btn" id="t-right">▶</div>
-  </div>
-  <div class="t-right">
-    <div class="t-btn" id="t-brake">煞車</div>
-    <div class="t-btn" id="t-hb">滑移<br/>Space</div>
-    <div class="t-btn" id="t-boost">推進<br/>Shift</div>
-  </div>
+    <section id="cockpit-hud" aria-label="真人賽車儀表板">
+      <div class="shift-lights" id="shift-lights"></div>
+      <div class="hud-main">
+        <div class="g-box">
+          <div class="g-pad"><div class="g-dot" id="g-dot"></div></div>
+          <div class="g-label" id="g-readout">0.0 G</div>
+        </div>
+        <div class="speed-center">
+          <div id="speed-num">0</div>
+          <div class="speed-unit">KM/H</div>
+        </div>
+        <div class="gear-box">
+          <div id="gear-badge">1</div>
+          <div id="rpm-text">1400 RPM</div>
+          <div id="brake-bar"><span id="brake-fill"></span></div>
+        </div>
+      </div>
+      <div class="boost-row">
+        <span class="boost-title">TAIL BOOST</span>
+        <div class="boost-track"><div id="boost-fill"></div></div>
+        <span id="boost-state">READY</span>
+      </div>
+    </section>
 
-  <div id="overlay">
-    <div class="modal">
-      <div class="tag">WEIMENG STARLIGHT GT · 5000-LINE MODULAR EDITION</div>
-      <h1 id="ov-title">崴孟星河賽車</h1>
-      <p class="desc" id="ov-desc">
-        模組化 3D 單人星河計時賽。75 BPM 音樂盒伴奏、彎道星光加速帶、近彎擦邊集氣、崴崴與孟孟進場打招呼、完賽舉手歡呼慶祝與排行榜紀錄。
+    <div id="start-overlay">
+      <div class="badge">STARLIGHT GT 5000 · V4</div>
+      <h1>WEIMENG COCKPIT EDITION</h1>
+      <p>
+        已移除拍照功能，全面強化真人賽車儀表、換檔燈、G 力向量盤、KERBS 路肩回饋與<strong>三段式帥尾衝刺</strong>。<br />
+        <code>WASD / 方向鍵</code> 駕駛 · <code>Shift / Space</code> 帥尾衝刺 · <code>C</code> 切視角 · <code>R</code> 重置
       </p>
-      <div class="stats-grid" id="victory-stats" style="display:none;">
-        <div class="stat-box"><div class="k">TOTAL TIME</div><div class="v" id="sum-total">--:--.--</div></div>
-        <div class="stat-box"><div class="k">BEST LAP</div><div class="v" id="sum-best">--:--.--</div></div>
-        <div class="stat-box"><div class="k">TOP SPEED</div><div class="v" id="sum-top">0 KM/H</div></div>
-      </div>
-      <div class="grid" id="ctrl-grid">
-        <div class="cell"><strong>W / ↑ · S / ↓</strong>油門 · 煞車倒退</div>
-        <div class="cell"><strong>A / D · ← / →</strong>濾波轉向 · 回正</div>
-        <div class="cell"><strong>Space</strong>手煞車滑移集氣</div>
-        <div class="cell"><strong>Shift / E · V / G</strong>推進 · 視角 · 鬼影</div>
-      </div>
-      <div class="btn-row">
-        <button class="btn" id="start-btn" type="button">角色進場 &amp; 出發</button>
-        <button class="btn-sub" id="replay-intro-btn" type="button" style="display:none;">重看進場</button>
-      </div>
+      <button id="start-btn" type="button">點火上場</button>
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script type="module" src="src/main.js"></script>
-
-      <div id="combo-hud" class="combo-hud hidden" aria-live="polite">
-        <span class="combo-label">STAR COMBO</span>
-        <span id="combo-value" class="combo-value">x1</span>
-        <div class="combo-meter"><div id="combo-meter-fill" class="combo-meter-fill"></div></div>
-      </div>
-    
-<div class="hud-quick-actions">
-    <button id="btn-photo" class="hud-chip" type="button" title="拍照留念 (P)">📸 拍照</button>
-    <button id="btn-camera-mode" class="hud-chip" type="button" title="切換視角 (C)">🎥 視角</button>
-    </div>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

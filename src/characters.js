@@ -106,3 +106,13 @@ export function animateDrivers(drivers, mode, introElapsed, victoryElapsed, stee
     }
   });
 }
+
+
+export function getCrewRadioLine(state) {
+  if (state.boostPhase === 'IGNITE') return 'WEI & MENG: 帥尾點火！抓緊方向盤！';
+  if (state.boostPhase === 'SURGE') return 'TELEMETRY: 增壓滿載，出彎線漂亮！';
+  if (state.boostPhase === 'TAIL_EXIT') return 'PITWALL: 回火放砲收官，準備進下一彎！';
+  if (state.isDrifting) return 'MENG: 側滑集氣中，保持角度！';
+  if (state.speedKmh > 260) return 'WEI: 高速巡航，注意煞車點！';
+  return 'CREW: 系統正常，隨時可啟動帥尾衝刺。';
+}
