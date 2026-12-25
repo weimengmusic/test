@@ -1,9 +1,9 @@
-# WeiMeng Starlight GT 5000 (v3 Enhanced)
+# WEIMENG STARLIGHT GT · ULTRA EDITION
 
-Interactive Three.js racing experience for 崴崴孟孟 (Wei & Meng).
+已依需求客製化打包的 3D 雙人男同志情侶賽車遊戲（崴崴 & 孟孟）。
 
-## What's New in v3
-- **Star Combo Meter**: Chain boosts/actions (`Shift` / `B`) for rising harmonic chimes (`playStarChime`) and combo multiplier HUD.
-- **Instant Photo Mode (`P` or 📸 拍照)**: Flash effect and PNG snapshot download of the current 3D scene.
-- **Camera View Switcher (`C` or 🎥 視角)**: Cycle camera presets with toast feedback.
-- **Pastel Starlight Glassmorphism**: Soft pink/blue glow accents, responsive HUD chips, and gentle motion polish.
+## 主要更新
+- **移除照相、畫質/主題切換與商城**：全程鎖定最高畫質（`ACESFilmicToneMapping`、高像素比、陰影）與最高音質 BGM。
+- **角色外觀還原**：依照片重塑崴崴（厚瀏海短髮、無眼鏡、米白上衣）與孟孟（齊瀏海、透明細框眼鏡、粉嫩上衣），進場揮手、完賽雙手舉高歡呼。
+- **手感與特效強化**：甩尾集氣、衝刺推進更俐落逼真；夢幻星河賽道與極光氛圍。
+- **完賽慶祝流程**：抵達終點後先播放約 3.8 秒勝利動畫與橫幅，再彈出完成統計視窗。
