@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>WEIMENG STARLIGHT GT · 5000-Line Atelier Edition</title>
+  <title>WEIMENG STARLIGHT GT · 崴孟星河賽車 ULTRA</title>
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
@@ -31,9 +31,7 @@
         <div class="card-hud"><div class="lbl">FPS</div><div class="val" id="fps-val" style="font-size:15px;color:#ffd1eb;">60</div></div>
       </div>
       <div class="cluster">
-        <button class="hud-btn" id="theme-btn" type="button">♡ PINK-CYAN</button>
         <button class="hud-btn" id="mute-btn" type="button">♪ BGM ON</button>
-        <button class="hud-btn" id="quality-btn" type="button">✦ ULTRA</button>
         <div class="card-hud" style="text-align:right;">
           <div class="lbl">CAM (V) · GHOST (G)</div>
           <div class="val" id="cam-val" style="font-size:13px;color:#9bf6ff;">CHASE · ON</div>
@@ -61,47 +59,43 @@
   </div>
   <div class="t-right">
     <div class="t-btn" id="t-brake">煞車</div>
-    <div class="t-btn" id="t-hb">滑移<br/>Space</div>
-    <div class="t-btn" id="t-boost">推進<br/>Shift</div>
+    <div class="t-btn" id="t-hb">甩尾<br/>Space</div>
+    <div class="t-btn" id="t-boost">衝刺<br/>Shift</div>
+  </div>
+
+  <div id="victory-banner">
+    <div class="v-tag">FINISH · WEIMENG STARLIGHT GT</div>
+    <div class="v-title">崴崴 &amp; 孟孟 浪漫完賽！</div>
+    <div class="v-sub">星河煙火與極光慶祝動畫進行中…</div>
   </div>
 
   <div id="overlay">
     <div class="modal">
-      <div class="tag">WEIMENG STARLIGHT GT · 5000-LINE MODULAR EDITION</div>
+      <div class="tag">WEIMENG STARLIGHT GT · ULTRA EDITION</div>
       <h1 id="ov-title">崴孟星河賽車</h1>
       <p class="desc" id="ov-desc">
-        模組化 3D 單人星河計時賽。75 BPM 音樂盒伴奏、彎道星光加速帶、近彎擦邊集氣、崴崴與孟孟進場打招呼、完賽舉手歡呼慶祝與排行榜紀錄。
+        夢幻星河賽道計時賽。WASD / 方向鍵駕駛、Space 甩尾集氣、Shift 衝刺、V 切換視角、G 切換幽靈車。全程最高畫質與最高音質，無商城、無照相干擾。
       </p>
       <div class="stats-grid" id="victory-stats" style="display:none;">
         <div class="stat-box"><div class="k">TOTAL TIME</div><div class="v" id="sum-total">--:--.--</div></div>
         <div class="stat-box"><div class="k">BEST LAP</div><div class="v" id="sum-best">--:--.--</div></div>
-        <div class="stat-box"><div class="k">TOP SPEED</div><div class="v" id="sum-top">0 KM/H</div></div>
+        <div class="stat-box"><div class="k">SCORE</div><div class="v" id="sum-score">0</div></div>
       </div>
-      <div class="grid" id="ctrl-grid">
-        <div class="cell"><strong>W / ↑ · S / ↓</strong>油門 · 煞車倒退</div>
-        <div class="cell"><strong>A / D · ← / →</strong>濾波轉向 · 回正</div>
-        <div class="cell"><strong>Space</strong>手煞車滑移集氣</div>
-        <div class="cell"><strong>Shift / E · V / G</strong>推進 · 視角 · 鬼影</div>
+      <div class="lb-box">
+        <div class="lb-title">LOCAL LEADERBOARD · TOP 5</div>
+        <div id="lb-list"></div>
       </div>
       <div class="btn-row">
-        <button class="btn" id="start-btn" type="button">角色進場 &amp; 出發</button>
-        <button class="btn-sub" id="replay-intro-btn" type="button" style="display:none;">重看進場</button>
+        <button class="btn-primary" id="start-btn" type="button">開始比賽</button>
+        <button class="btn-secondary" id="clear-lb-btn" type="button">清除紀錄</button>
+      </div>
+      <div class="hint">
+        操作：W/↑ 油門 · S/↓ 煞車 · A/D 或 ←/→ 轉向 · Space 甩尾 · Shift 衝刺 · V 視角 · G 幽靈車 · R 重置
       </div>
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script type="module" src="src/main.js"></script>
-
-      <div id="combo-hud" class="combo-hud hidden" aria-live="polite">
-        <span class="combo-label">STAR COMBO</span>
-        <span id="combo-value" class="combo-value">x1</span>
-        <div class="combo-meter"><div id="combo-meter-fill" class="combo-meter-fill"></div></div>
-      </div>
-    
-<div class="hud-quick-actions">
-    <button id="btn-photo" class="hud-chip" type="button" title="拍照留念 (P)">📸 拍照</button>
-    <button id="btn-camera-mode" class="hud-chip" type="button" title="切換視角 (C)">🎥 視角</button>
-    </div>
 </body>
 </html>
