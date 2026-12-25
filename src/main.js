@@ -11,9 +11,7 @@ scene.fog = new THREE.FogExp2(Config.themes.pinkCyan.fog, 0.00165);
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 1600);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -206,8 +204,6 @@ function beginCountdown() {
 function startIntro() {
   AudioStudio.init(); AudioStudio.setMood('calm'); resetGrid();
   document.getElementById('overlay').style.display = 'none';
-  const vb = document.getElementById('victory-banner'); if (vb) vb.style.display = 'none';
-  if (victoryModalTimer) { clearTimeout(victoryModalTimer); victoryModalTimer = null; }
   document.getElementById('hud').classList.add('visible');
   document.getElementById('entrance-banner').style.display = 'block';
   const b = document.getElementById('emote-bubble'); b.textContent = '嗨！一起出發吧 ★'; b.style.display = 'block';
@@ -240,8 +236,21 @@ document.getElementById('mute-btn').addEventListener('click', () => {
   const m = AudioStudio.toggleMute();
   document.getElementById('mute-btn').textContent = m ? '♪ BGM OFF' : '♪ BGM ON';
 });
-
-
+document.getElementById('quality-btn').addEventListener('click', () => {
+  ultraQuality = !ultraQuality;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, ultraQuality ? 2 : 1));
+  renderer.shadowMap.enabled = ultraQuality;
+  document.getElementById('quality-btn').textContent = ultraQuality ? '✦ ULTRA' : '✦ HIGH';
+});
+document.getElementById('theme-btn').addEventListener('click', () => {
+  themeKey = themeKey === 'pinkCyan' ? 'auroraMint' : 'pinkCyan';
+  const th = Config.themes[themeKey];
+  playerCar.paintMat.color.setHex(th.primary);
+  playerCar.accentMat.color.setHex(th.accent);
+  scene.fog.color.setHex(th.fog);
+  curbPinkMat.color.setHex(th.curbA); curbCyanMat.color.setHex(th.curbB);
+  document.getElementById('theme-btn').textContent = th.label;
+});
 
 function syncHudFlags() { document.getElementById('cam-val').textContent = `${camLabels[cameraMode]} · ${showGhost ? 'ON' : 'OFF'}`; }
 window.addEventListener('keydown', e => {
@@ -304,8 +313,8 @@ function stepPhysics() {
   if (input.boost && boostCharge >= Config.boostTriggerThreshold && boostTimer <= 0) { boostTimer = Math.round(boostCharge * 1.2); boostCharge = 0; AudioStudio.playBoostBurst(); }
   if (boostTimer > 0) boostTimer--;
 
-  let accel = Config.baseAccel * 1.18;
-  if (boostTimer > 0) accel = Config.boostAccel * 1.24;
+  let accel = Config.baseAccel;
+  if (boostTimer > 0) accel = Config.boostAccel;
   else if (input.down) accel = fwdSpd > 0.1 ? Config.brakeAccel : Config.reverseAccel;
 
   const speedGain = Math.min(1, 0.45 + spd * 0.7) / (1 + spd * 0.14);
@@ -486,7 +495,55 @@ resetGrid(); requestAnimationFrame(loop);
     setTimeout(() => el.remove(), 1900);
   }
 
-  
+  function triggerPhotoCapture() {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return;
+    const flash = document.createElement('div');
+    flash.className = 'photo-flash';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 480);
+
+    try {
+      const link = document.createElement('a');
+      link.download = `weimeng-starlight-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('📸 已儲存星光賽道紀念照！');
+    } catch (_) {
+      showToast('📸 拍照特效已觸發（請使用瀏覽器截圖儲存）');
+    }
+  }
+
+  function bumpCombo() {
+    combo = Math.min(12, combo + 1);
+    comboTimer = comboMax;
+    if (comboHud && comboVal) {
+      comboHud.classList.remove('hidden');
+      comboHud.classList.add('pulse');
+      comboVal.textContent = `x${combo}`;
+      setTimeout(() => comboHud.classList.remove('pulse'), 180);
+    }
+    import('./audio.js').then(m => m.playStarChime && m.playStarChime(combo)).catch(() => {});
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'p' || e.key === 'P') triggerPhotoCapture();
+    if (e.key === 'c' || e.key === 'C') {
+      cameraModeIdx = (cameraModeIdx + 1) % cameraModes.length;
+      window.__wmCameraMode = cameraModeIdx;
+      showToast(`🎥 視角切換：${cameraModes[cameraModeIdx]}`);
+    }
+    if (e.key === 'b' || e.key === 'B' || e.key === 'Shift') {
+      bumpCombo();
+    }
+  });
+
+  document.getElementById('btn-photo')?.addEventListener('click', triggerPhotoCapture);
+  document.getElementById('btn-camera-mode')?.addEventListener('click', () => {
+    cameraModeIdx = (cameraModeIdx + 1) % cameraModes.length;
+    window.__wmCameraMode = cameraModeIdx;
+    showToast(`🎥 視角切換：${cameraModes[cameraModeIdx]}`);
+  });
 
   let lastT = performance.now();
   function tick(now) {
